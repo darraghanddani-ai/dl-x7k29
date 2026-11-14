@@ -4694,7 +4694,19 @@ function getReminderStatus(r) {
   const isDueSoon = !isOverdue && ((remainingKm != null && remainingKm <= 1500) || (daysRemaining != null && daysRemaining <= 30));
   return { reminder: r, vehicle, cur, targetKm, remainingKm, kmPct, targetDate, daysRemaining, timePct, isOverdue, isDueSoon, rank: isOverdue ? 0 : isDueSoon ? 1 : 2 };
 }
-const sortedStatuses = () => state.reminders.filter(r => !vehArchived(r.vehicleId)).map(getReminderStatus).sort((a, b) => a.rank - b.rank || (a.daysRemaining ?? 99999) - (b.daysRemaining ?? 99999));
+/* days until due: the sooner of the date limit and the expected date for the distance (negative = overdue) */
+function remDueDays(st) {
+  const c = []; if (st.daysRemaining != null) c.push(st.daysRemaining);
+  if (st.remainingKm != null) {
+    const p = drivingPace(st.vehicle);
+    if (p) {
+      if (st.remainingKm <= 0) c.push(st.remainingKm / ((p.lo + p.hi) / 2));
+      else { const pr = predictDue(st); if (pr && !pr.needData) c.push(((pr.a + pr.b) / 2 - new Date().setHours(0, 0, 0, 0)) / 864e5); }
+    }
+  }
+  return c.length ? Math.min(...c) : 99999 + (st.remainingKm == null ? 0 : st.remainingKm) / 100;
+}
+const sortedStatuses = () => state.reminders.filter(r => !vehArchived(r.vehicleId)).map(getReminderStatus).map(st => (st.dueDays = remDueDays(st), st)).sort((a, b) => a.rank - b.rank || a.dueDays - b.dueDays);
 function kmBadge(st) {
   if (st.remainingKm == null) return '';
   const bad = st.remainingKm <= 0, warn = !bad && st.remainingKm <= 1500;
@@ -4744,7 +4756,7 @@ function renderDashboard() {
 }
 function dashAlerts() {
   const items = [];
-  sortedStatuses().filter(st => st.rank < 2).forEach(st => items.push({ rank: st.rank, key: st.daysRemaining ?? 99999, html: `
+  sortedStatuses().filter(st => st.rank < 2).forEach(st => items.push({ rank: st.rank, key: st.dueDays, html: `
     <div onclick="switchTab('reminders')" class="bg-stone-900/60 p-3 rounded-lg border ${st.isOverdue ? 'border-rose-500/40' : 'border-stone-700/60'} cursor-pointer space-y-1.5">
       <div class="flex justify-between items-center gap-2">
         <div class="min-w-0"><h4 class="font-semibold text-sm text-white truncate">${esc(st.reminder.title)}</h4><p class="text-[11px] text-stone-400">${esc(st.vehicle.make)} ${esc(st.vehicle.model)}${st.targetKm != null ? ' • Due at ' + fmtKm(st.targetKm) : ''}</p></div>
