@@ -432,6 +432,9 @@
   .table {
     display: table;
   }
+  .table-header-group {
+    display: table-header-group;
+  }
   .h-2 {
     height: calc(var(--spacing) * 2);
   }
@@ -2009,6 +2012,7 @@
   .paper .ps .ps-h2{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:#b45309;font-weight:800;display:flex;gap:10px;align-items:center;margin:0 0 6px}
   .paper .ps .ps-h2:after{content:"";flex:1;height:1px;background:#e7e0d3}
   .paper .ps .ps-sec{margin-bottom:10px;break-inside:avoid}
+  .paper .ps .ps-sec.ps-chk{break-inside:auto}
   .paper .ps .ps-strip{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
   .paper .ps .ps-pill{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 8px;border-radius:99px;border:1px solid;white-space:nowrap}
   .paper .ps .ps-pill.pass{background:#e8f7ef;color:#047857;border-color:#a7e3c4}
@@ -2073,6 +2077,8 @@
     html { color-scheme:light !important; }
     html, body { background:#fff !important; }
     .paper table, .paper tr, .paper img { break-inside: avoid; }
+    .paper .ps .ps-chk table { break-inside: auto; }
+    .paper .ps .ps-chk thead { display: table-header-group; }
   }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -7463,9 +7469,9 @@ function woSheetHtml(wo, o, foot) {
   const sum = o.costs
     ? [pro ? card('Garage', esc(wo.provider || 'Professional')) : card('Labour time', fmtHm(wo.laborSeconds)), card('Parts', `${parts.length} item${parts.length === 1 ? '' : 's'}`), card(pro ? 'Garage invoice' : 'Other costs', formatEur(c.extra)), card('Total cost', formatEur(c.total), 'tot')]
     : [pro ? card('Garage', esc(wo.provider || 'Professional')) : card('Labour time', fmtHm(wo.laborSeconds)), card('Parts', `${parts.length} item${parts.length === 1 ? '' : 's'}`), card('Done by', pro ? 'Garage' : 'DIY'), card('Odometer', wo.odometer ? fmtKm(wo.odometer) : '—')];
-  const sec = (title, body) => `<div class="ps-sec"><div class="ps-h2">${title}</div>${body}</div>`;
+  const sec = (title, body) => `<div class="ps-sec${title === 'Checklist' ? ' ps-chk' : ''}"><div class="ps-h2">${title}</div>${body}</div>`;
   const chk = items.length || (wo.checklists || []).length ? sec('Checklist', `<div class="ps-strip"><span class="ps-pill pass">&#10003; ${n('Pass')} passed</span><span class="ps-pill warn">! ${n('Needs Attention')} needs attention</span><span class="ps-pill fail">&#10007; ${n('Fail')} failed</span></div>
-    <table><thead><tr><th style="width:38%">Item</th><th style="width:24%">Result</th><th>Notes</th></tr></thead><tbody>${(wo.checklists || []).map(x => x.heading ? `<tr class="grp"><td colspan="3">${esc(x.text)}</td></tr>` : `<tr><td>${esc(x.text)}${x.spec ? `<div class="ps-spec">${esc(x.spec)}</div>` : ''}</td><td>${pill(x.status)}</td><td>${esc(x.comment || '')}</td></tr>`).join('')}</tbody></table>`) : '';
+    <table><thead><tr><th style="width:58%">Item</th><th style="width:17%">Result</th><th>Notes</th></tr></thead><tbody>${(wo.checklists || []).map(x => x.heading ? `<tr class="grp"><td colspan="3">${esc(x.text)}</td></tr>` : `<tr><td>${esc(x.text)}${x.spec ? `<div class="ps-spec">${esc(x.spec)}</div>` : ''}</td><td>${pill(x.status)}</td><td>${esc(x.comment || '')}</td></tr>`).join('')}</tbody></table>`) : '';
   const partRow = p => {
     const inv = state.inventory.find(i => i.id === p.invId), sub = [inv && inv.brand, p.code].filter(Boolean).map(esc).join(' &middot; '), we = warrantyEnd(wo, p), eu = p.eurUnit ?? convertToEuro(p.price, p.currency);
     return `<tr><td>${esc(p.name)}${sub ? `<div class="ps-code">${sub}</div>` : ''}${we ? `<div class="ps-code">Warranty to ${fmtDate(we)}</div>` : ''}</td><td class="r">${p.qty} ${esc(p.unit || '')}</td>${o.costs ? `<td class="r">${formatEur(eu)}</td><td class="r">${formatEur(p.qty * eu)}</td>` : ''}</tr>`;
