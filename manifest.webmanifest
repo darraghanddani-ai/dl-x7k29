@@ -1,7 +1,7 @@
 {
-  "name": "Spannerbook",
-  "short_name": "Spannerbook",
-  "description": "DIY car maintenance log",
+  "name": "AutoGP",
+  "short_name": "AutoGP",
+  "description": "Service history, sorted.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
