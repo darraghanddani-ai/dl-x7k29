@@ -1,6 +1,6 @@
 {
-  "name": "DriveLog",
-  "short_name": "DriveLog",
+  "name": "Spannerbook",
+  "short_name": "Spannerbook",
   "description": "DIY car maintenance log",
   "start_url": "./index.html",
   "scope": "./",

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1c1917">
-<title>DriveLog - DIY Car Maintenance</title>
+<title>Spannerbook - DIY Car Maintenance</title>
 <style id="tw">
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
@@ -2054,6 +2054,9 @@
     .paper .ps .ps-title{font-size:19px}
   }
   #print-template { display:none; }
+  .paper .ps .ps-brand .ps-nm{text-transform:none;letter-spacing:-.01em;font-size:15px;color:#1c1917}
+  .paper .ps .ps-brand .ps-nm b{font-weight:800}
+  .paper .ps .ps-brand .ps-nm span{font-weight:300}
   @media (max-width:639px) {
     .modal { padding:.5rem; align-items:flex-end; }
     .modal > div { padding:1rem !important; border-radius:1rem !important; max-height:94vh !important; }
@@ -2092,9 +2095,9 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
       <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
-        <svg class="w-10 h-10 rounded-lg shadow-lg shadow-black/40 shrink-0" viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" rx="44" fill="#1c1917"/><path d="M100 36c28 34 46 56 46 80a46 46 0 0 1-92 0c0-24 18-46 46-80z" fill="#fbbf24"/><path d="M78 118a24 24 0 0 0 20 24" fill="none" stroke="#1c1917" stroke-width="9" stroke-linecap="round"/></svg>
+        <svg class="w-10 h-10 rounded-lg shadow-lg shadow-black/40 shrink-0" viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" rx="44" fill="#1c1917"/><g transform="translate(100 100) rotate(35) scale(1.8) translate(0 4)"><path d="M-6 28a6 6 0 0 0 12 0V-6H-6z" fill="#f59e0b"/><circle cx="0" cy="-24" r="15" fill="#f59e0b"/><rect x="-6" y="-42" width="12" height="20" fill="#1c1917"/></g></svg>
         <div>
-          <h1 class="font-bold text-lg leading-none tracking-wide text-white">DriveLog</h1>
+          <h1 class="text-lg leading-none tracking-tight text-white"><span style="font-weight:800">Spanner</span><span style="font-weight:300">book</span></h1>
           <p class="text-xs text-stone-400 mt-0.5 hidden sm:block">DIY Car Maintenance Suite</p>
         </div>
       </div>
@@ -4354,7 +4357,7 @@ g.QRCodeLib={QRCode:R('index'),Level:R('QRErrorCorrectLevel')};})(window);
 </script>
 <script>
 /* ============================================================
-   DriveLog - single-file app
+   Spannerbook - single-file app
    Storage: IndexedDB cache on-device + Google Drive file sync
    ============================================================ */
 const GOOGLE_CLIENT_ID = '940087177441-qgm7vr395409jii8r1d7egi0n42hfsvq.apps.googleusercontent.com';   // OAuth Web Client ID (public, not a secret)
@@ -5950,9 +5953,9 @@ function printHistory() {
   printWithTitle(pdfName('Service Summary', histVeh, todayStr()));
 }
 
-/* DriveLog mark for printouts (SVG prints even when the browser drops background colours) */
-const LOGO_SVG = '<svg width="44" height="44" viewBox="0 0 200 200" style="flex:none;print-color-adjust:exact;-webkit-print-color-adjust:exact" aria-hidden="true"><rect width="200" height="200" rx="44" fill="#1c1917"/><path d="M100 36c28 34 46 56 46 80a46 46 0 0 1-92 0c0-24 18-46 46-80z" fill="#f59e0b"/><path d="M78 118a24 24 0 0 0 20 24" fill="none" stroke="#1c1917" stroke-width="9" stroke-linecap="round"/></svg>';
-const printBrand = sub => `<div style="display:flex;align-items:center;gap:10px;justify-content:flex-end">${LOGO_SVG}<div class="text-right text-sm"><div class="font-bold" style="font-size:1.05rem">DriveLog</div><div class="text-stone-600">${sub}</div></div></div>`;
+/* Spannerbook mark for printouts (SVG prints even when the browser drops background colours) */
+const LOGO_SVG = '<svg width="44" height="44" viewBox="0 0 200 200" style="flex:none;print-color-adjust:exact;-webkit-print-color-adjust:exact" aria-hidden="true"><rect width="200" height="200" rx="44" fill="#1c1917"/><g transform="translate(100 100) rotate(35) scale(1.8) translate(0 4)"><path d="M-6 28a6 6 0 0 0 12 0V-6H-6z" fill="#f59e0b"/><circle cx="0" cy="-24" r="15" fill="#f59e0b"/><rect x="-6" y="-42" width="12" height="20" fill="#1c1917"/></g></svg>';
+const printBrand = sub => `<div style="display:flex;align-items:center;gap:10px;justify-content:flex-end">${LOGO_SVG}<div class="text-right text-sm"><div style="font-size:1.05rem"><b style="font-weight:800">Spanner</b><span style="font-weight:300">book</span></div><div class="text-stone-600">${sub}</div></div></div>`;
 
 /* ---------- vehicle specs card ---------- */
 function vehSpecsHtml(v) {
@@ -5990,7 +5993,7 @@ const csvCell = v => { v = v == null ? '' : String(v); return /[",\n\r]/.test(v)
 function downloadCsv(name, rows) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  a.download = `drivelog-${name}-${todayStr()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  a.download = `spannerbook-${name}-${todayStr()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function exportCsv(kind) {
   const veh = id => state.vehicles.find(v => v.id === id) || {};
@@ -6023,12 +6026,12 @@ function saveRates() {
 }
 function exportData() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
-  a.download = `drivelog-backup-${todayStr()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  a.download = `spannerbook-backup-${todayStr()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function importData(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = () => { try { const s = JSON.parse(r.result); if (!Array.isArray(s.vehicles)) throw 0; if (!confirm('Replace all current data with this backup?')) return; adoptState(s); commit(); toast('Backup imported'); } catch (x) { toast('That file is not a valid DriveLog backup'); } };
+  r.onload = () => { try { const s = JSON.parse(r.result); if (!Array.isArray(s.vehicles)) throw 0; if (!confirm('Replace all current data with this backup?')) return; adoptState(s); commit(); toast('Backup imported'); } catch (x) { toast('That file is not a valid Spannerbook backup'); } };
   r.readAsText(f); e.target.value = '';
 }
 function loadDemoData() { if (confirm('Replace current data with the demo data?')) { adoptState(demoData()); commit(); toast('Demo data loaded'); } }
@@ -6298,11 +6301,15 @@ class PdfDoc {
   rrect(x, y, w, h, r, fill) { const k = 0.5523 * r, H = this.H, f = n => this.f(n), t = H - y, b = H - y - h; this.ops.push(`${PdfDoc.col(fill)} rg ${f(x + r)} ${f(b)} m ${f(x + w - r)} ${f(b)} l ${f(x + w - r + k)} ${f(b)} ${f(x + w)} ${f(b + r - k)} ${f(x + w)} ${f(b + r)} c ${f(x + w)} ${f(t - r)} l ${f(x + w)} ${f(t - r + k)} ${f(x + w - r + k)} ${f(t)} ${f(x + w - r)} ${f(t)} c ${f(x + r)} ${f(t)} l ${f(x + r - k)} ${f(t)} ${f(x)} ${f(t - r + k)} ${f(x)} ${f(t - r)} c ${f(x)} ${f(b + r)} l ${f(x)} ${f(b + r - k)} ${f(x + r - k)} ${f(b)} ${f(x + r)} ${f(b)} c f`); }
   text(x, y, s, size, bold, color) { this.ops.push(`BT /F${bold ? 2 : 1} ${size} Tf ${PdfDoc.col(color)} rg ${this.f(x)} ${this.f(this.H - y)} Td <${pdfHex(s)}> Tj ET`); }
   textR(xr, y, s, size, bold, color) { this.text(xr - pdfW(s, size, bold), y, s, size, bold, color); }
-  logo(x, y, s) {   // the DriveLog oil drop on its charcoal tile
-    const k = s / 200, X = a => this.f(x + a * k), Y = a => this.f(this.H - (y + a * k));
+  logo(x, y, s) {   // the Spannerbook spanner on its charcoal tile
+    const k = s / 200, th = 35 * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th);
+    const P = (lx, ly) => { const px = lx * 1.8, py = (ly + 4) * 1.8, rx = px * c - py * sn, ry = px * sn + py * c; return [x + (100 + rx) * k, y + (100 + ry) * k]; };
+    const poly = (pts, col) => { this.ops.push(`${PdfDoc.col(col)} rg ` + pts.map((p, i) => { const q = P(p[0], p[1]); return `${this.f(q[0])} ${this.f(this.H - q[1])} ${i ? 'l' : 'm'}`; }).join(' ') + ' h f'); };
+    const arc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
     this.rrect(x, y, s, s, 44 * k, '#292524');
-    this.ops.push(`${PdfDoc.col('#f59e0b')} rg ${X(100)} ${Y(36)} m ${X(128)} ${Y(70)} ${X(146)} ${Y(92)} ${X(146)} ${Y(116)} c ${X(146)} ${Y(141.4)} ${X(125.4)} ${Y(162)} ${X(100)} ${Y(162)} c ${X(74.6)} ${Y(162)} ${X(54)} ${Y(141.4)} ${X(54)} ${Y(116)} c ${X(54)} ${Y(92)} ${X(72)} ${Y(70)} ${X(100)} ${Y(36)} c f`);
-    this.ops.push(`${PdfDoc.col('#292524')} RG ${this.f(9 * k)} w 1 J ${X(78)} ${Y(118)} m ${X(78)} ${Y(129.7)} ${X(86.5)} ${Y(140.1)} ${X(98)} ${Y(142)} c S`);
+    poly(arc(0, -24, 15, 0, 2 * Math.PI, 40), '#f59e0b');
+    poly([[-6, -6], [6, -6]].concat(arc(0, 28, 6, 0, Math.PI, 12)), '#f59e0b');
+    poly([[-6, -42], [6, -42], [6, -22], [-6, -22]], '#292524');
   }
   bytes(title) {
     const n = this.pages.length, objs = [];
@@ -6310,7 +6317,7 @@ class PdfDoc {
     objs[2] = `<< /Type /Pages /Kids [${this.pages.map((_, i) => `${6 + 2 * i} 0 R`).join(' ')}] /Count ${n} >>`;
     objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
     objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-    objs[5] = `<< /Title (${String(title).replace(/[^\x20-\x7e]/g, '').replace(/([()\\])/g, '\\$1')}) /Producer (DriveLog) /Creator (DriveLog) >>`;
+    objs[5] = `<< /Title (${String(title).replace(/[^\x20-\x7e]/g, '').replace(/([()\\])/g, '\\$1')}) /Producer (Spannerbook) /Creator (Spannerbook) >>`;
     let nxt = 6 + 2 * n;
     this.pages.forEach((ops, i) => {
       const body = ops.join('\n'), ids = [];
@@ -6356,7 +6363,7 @@ function buildReportPdf(m) {
   let ix = L;
   [['Reg ', false], [m.reg || 'n/a', true], m.vin ? ['   ·   VIN ', false] : null, m.vin ? [m.vin, true] : null, m.colour ? ['   ·   ', false] : null, m.colour ? [m.colour, false] : null].filter(Boolean).forEach(([t, b]) => { d.text(ix, idsY, t, 9.5, b, b ? '#ffffff' : '#e7e5e4'); ix += pdfW(t, 9.5, b); });
   d.logo(R - 46, 24, 46);
-  d.textR(R, 88, 'DriveLog', 9.5, true, '#ffffff'); d.textR(R, 100, 'Updated ' + dmyDate(now), 8.5, false, '#d6d3d1');
+  d.textR(R, 88, 'Spannerbook', 9.5, true, '#ffffff'); d.textR(R, 100, 'Updated ' + dmyDate(now), 8.5, false, '#d6d3d1');
   y = bandH + 4 + 20;
 
   // ---- summary cards
@@ -6482,7 +6489,7 @@ function buildReportPdf(m) {
     });
   }
   // ---- closing note
-  const note = (m.costs ? '' : 'Costs, photos and private notes are not included in this report. ') + 'Shared from DriveLog; the owner can switch sharing off at any time.';
+  const note = (m.costs ? '' : 'Costs, photos and private notes are not included in this report. ') + 'Shared from Spannerbook; the owner can switch sharing off at any time.';
   const nl = pdfWrap(note, 8, false, BW - 16), nh = nl.length * 10.5 + 12;
   y += 4; ensure(nh + 4);
   d.rect(L, y, BW, nh, '#fff6dd'); d.box(L, y, BW, nh, '#ecd48a'); nl.forEach((t, i) => d.text(L + 8, y + 12 + i * 10.5, t, 8, false, '#7a5200'));
@@ -6491,10 +6498,10 @@ function buildReportPdf(m) {
   d.pages.forEach((ops, i) => {
     d.ops = ops;
     d.rect(L, H - 40, BW, 0.9, AM);
-    d.text(L, H - 28, `Prepared on ${prepared}  ·  Shared from DriveLog`, 7.5, false, '#57534e');
+    d.text(L, H - 28, `Prepared on ${prepared}  ·  Shared from Spannerbook`, 7.5, false, '#57534e');
     d.textR(R, H - 28, `Page ${i + 1} of ${d.pages.length}`, 7.5, false, '#57534e');
   });
-  return d.bytes('DriveLog service report ' + (m.reg || m.title));
+  return d.bytes('Spannerbook service report ' + (m.reg || m.title));
 }
 
 /* ---------- QR code images + optional 3D-printable plate ---------- */
@@ -6518,7 +6525,7 @@ function qrStlBytes(url, sizeMm = 60) {
   box(0, 0, 0, sizeMm, sizeMm, baseT);
   for (let r = 0; r < n; r++) { let c = 0; while (c < n) { if (q.isDark(r, c)) { let e = c; while (e < n && q.isDark(r, e)) e++; box((quiet + c) * pitch, (quiet + n - 1 - r) * pitch, baseT, (quiet + e) * pitch, (quiet + n - r) * pitch, baseT + raise); c = e; } else c++; } }
   const buf = new ArrayBuffer(84 + tris.length * 50), dv = new DataView(buf);
-  new TextEncoder().encodeInto('DriveLog QR plate', new Uint8Array(buf, 0, 80));
+  new TextEncoder().encodeInto('Spannerbook QR plate', new Uint8Array(buf, 0, 80));
   dv.setUint32(80, tris.length, true);
   tris.forEach((t, i) => { let o = 84 + i * 50; t.forEach(v => { dv.setFloat32(o, v, true); o += 4; }); });
   return new Uint8Array(buf);
@@ -6541,7 +6548,7 @@ async function driveSetPublic(fileId, on) {
 }
 async function publishReport(vehId, enable = false) {
   const v = state.vehicles.find(x => x.id === vehId); if (!v) return;
-  const o = shareOf(v), m = reportModel(v), bytes = buildReportPdf(m), name = `DriveLog service report - ${v.reg || v.make + ' ' + v.model}.pdf`;
+  const o = shareOf(v), m = reportModel(v), bytes = buildReportPdf(m), name = `Spannerbook service report - ${v.reg || v.make + ' ' + v.model}.pdf`;
   let id = o.fileId, fresh = false;
   if (id) { try { await driveUploadPdf(bytes, name, id); } catch (e) { if (/Drive 404/.test(e.message)) id = ''; else throw e; } }
   if (!id) { id = await driveUploadPdf(bytes, name, ''); fresh = true; }
@@ -6627,12 +6634,12 @@ const shareStop = () => runShare(async () => { const v = state.vehicles.find(x =
 const shareResume = () => runShare(async () => { await publishReport(shareVeh, true); }, 'Sharing is back on (same link)');
 function shareDownloadPdf() {
   const v = state.vehicles.find(x => x.id === shareVeh); if (!v) return;
-  saveBlob(new Blob([buildReportPdf(reportModel(v))], { type: 'application/pdf' }), `drivelog-report-${slugOf(v)}.pdf`);
+  saveBlob(new Blob([buildReportPdf(reportModel(v))], { type: 'application/pdf' }), `spannerbook-report-${slugOf(v)}.pdf`);
 }
 function shareCopy() { const t = $('sh-link').value; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Link copied'), () => { $('sh-link').select(); toast('Press copy on your keyboard'); }); }
 function shareQr(kind) {
   const v = state.vehicles.find(x => x.id === shareVeh), o = shareOf(v); if (!o.fileId) return;
-  const url = driveLink(o.fileId), base = `drivelog-qr-${slugOf(v)}`;
+  const url = driveLink(o.fileId), base = `spannerbook-qr-${slugOf(v)}`;
   if (kind === 'svg') saveBlob(new Blob([qrSvgString(url)], { type: 'image/svg+xml' }), base + '.svg');
   else if (kind === 'stl') saveBlob(new Blob([qrStlBytes(url)], { type: 'model/stl' }), base + '-plate.stl');
   else { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 1200; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 1200); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, 1200, 1200); c.toBlob(b => saveBlob(b, base + '.png')); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qrSvgString(url)); }
@@ -7042,7 +7049,7 @@ function printReorder() {
   const rows = reorderRows(); if (!rows.length) return;
   $('print-template').innerHTML = `<div class="paper p-4 space-y-5"><div class="flex justify-between items-start border-b-2 border-stone-800 pb-3 gap-3"><div><h2 class="text-2xl font-extrabold">Parts reorder list</h2><p class="text-sm text-stone-600">${esc(fmtDate(todayStr()))}</p></div>${printBrand('Vehicle maintenance log')}</div>
     <table><thead><tr><th>Item</th><th>Part no.</th><th>For</th><th>In stock</th><th>Last bought</th></tr></thead><tbody>${rows.map(({ i, last }) => `<tr><td><b>${esc(i.name)}</b>${i.brand ? `<div style="font-size:.72rem;color:#475569">${esc(i.brand)}</div>` : ''}</td><td>${esc(i.code || '')}</td><td>${ownedByVehicle(i) ? esc(vehName(i.vehicleId)) : 'Any'}</td><td>${i.qty} ${esc(i.unit)}</td><td>${last ? esc(fmtDate(last.date)) + '<div style="font-size:.72rem;color:#475569">' + esc(last.vendor || '') + ' ' + esc(formatCurrency(last.price, last.currency)) + '</div>' : esc(i.vendor || '')}</td></tr>`).join('')}</tbody></table></div>`;
-  printWithTitle(`${dmyShort(todayStr())} - Parts Reorder List - DriveLog`);
+  printWithTitle(`${dmyShort(todayStr())} - Parts Reorder List - Spannerbook`);
 }
 
 /* ---------- storage: photo shrinking, backups ---------- */
@@ -7424,7 +7431,7 @@ async function restoreBackup(id) {
   if (!confirm('Replace everything in the app with this backup?\\n\\nYour current data is saved as a safety backup first, so you can undo this from the same list.')) return;
   try {
     if (!(await backupNow(false, '-before-restore')) && !confirm('The safety copy could not be saved. Restore anyway?')) return;
-    const data = await driveDownload(id); if (!data || !Array.isArray(data.vehicles)) throw new Error('That file is not a DriveLog backup');
+    const data = await driveDownload(id); if (!data || !Array.isArray(data.vehicles)) throw new Error('That file is not a Spannerbook backup');
     adoptState(data); idbSet('force', true); commit(); closeModal('modal-restore'); closeModal('modal-settings'); toast('Backup restored');
   } catch (e) { toast('Restore failed: ' + e.message); }
 }
@@ -7433,10 +7440,10 @@ async function restoreBackup(id) {
 /* ---------- printing: PDF file names, print options, job sheets, service folder ---------- */
 const BASE_TITLE = document.title;
 const dmyShort = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}.${m[2]}.${m[1].slice(2)}` : ''; };
-// "11.11.26 - Brake Pads Replacement - Skoda Superb 3T4 2016 - DriveLog"
+// "11.11.26 - Brake Pads Replacement - Skoda Superb 3T4 2016 - Spannerbook"
 function pdfName(job, vehId, iso) {
   const v = state.vehicles.find(x => x.id === vehId) || {}, car = [v.make, v.model, v.year].filter(Boolean).join(' ');
-  return [dmyShort(iso || todayStr()), job, car, 'DriveLog'].filter(Boolean).join(' - ');
+  return [dmyShort(iso || todayStr()), job, car, 'Spannerbook'].filter(Boolean).join(' - ');
 }
 function printWithTitle(name) {
   document.title = String(name).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150) || BASE_TITLE;
@@ -7456,7 +7463,7 @@ function setPrintOpt(k, on) {
 }
 
 const fmtHm = sec => { sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? `${h}h ${String(m).padStart(2, '0')}m` : m ? `${m}m` : sec ? '<1m' : '—'; };
-const PS_LOGO = '<span class="ps-logo"><svg width="14" height="14" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 36C128 70 146 92 146 116a46 46 0 0 1-92 0C54 92 72 70 100 36z" fill="#f59e0b"/></svg></span>';
+const PS_LOGO = '<span class="ps-logo"><svg width="16" height="16" viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(100 100) rotate(35) scale(1.8) translate(0 4)"><path d="M-6 28a6 6 0 0 0 12 0V-6H-6z" fill="#f59e0b"/><circle cx="0" cy="-24" r="15" fill="#f59e0b"/><rect x="-6" y="-42" width="12" height="20" fill="#1c1917"/></g></svg></span>';
 const psQr = (url, cap) => { try { return `<a class="ps-qr" href="${esc(url)}" target="_blank" rel="noopener">${qrSvgString(url, 2)}${cap}</a>`; } catch (e) { return ''; } };
 const addMonthsIso = (iso, m) => { const d = new Date(iso + 'T00:00:00'); d.setMonth(d.getMonth() + m); return d.toISOString().slice(0, 10); };
 
@@ -7491,11 +7498,11 @@ function woSheetHtml(wo, o, foot) {
   const qrs = links.map((u, k) => psQr(u, links.length > 1 ? `Scan for photos ${k + 1}` : 'Scan for more photos')).join('');
   const photos = o.photos && (imgs.length || qrs) ? sec('Photos', `<div class="ps-two"><div class="ps-thumbs">${imgs.map(p => `<img src="${p}" alt="">`).join('')}</div>${qrs ? `<div class="ps-qrs">${qrs}</div>` : ''}</div>`) : '';
   return `<div class="ps ps-page">
-    <div class="ps-head"><div><div class="ps-brand">${PS_LOGO}DriveLog &middot; Work order</div><h2 class="ps-title">${esc(wo.jobTitle)}</h2><div class="ps-car">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}${v.reg ? ' &middot; ' + esc(v.reg) : ''}</div></div><div class="ps-ref">${esc(wo.id)}<br>${fmtDateTime(wo.datetime)}</div></div>
+    <div class="ps-head"><div><div class="ps-brand">${PS_LOGO}<span class="ps-nm"><b>Spanner</b><span>book</span></span> &middot; Work order</div><h2 class="ps-title">${esc(wo.jobTitle)}</h2><div class="ps-car">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}${v.reg ? ' &middot; ' + esc(v.reg) : ''}</div></div><div class="ps-ref">${esc(wo.id)}<br>${fmtDateTime(wo.datetime)}</div></div>
     <div class="ps-facts"><div><small>Status</small><b>${esc(wo.status)}</b></div><div><small>Odometer</small><b>${wo.odometer ? fmtKm(wo.odometer) : '—'}</b></div><div><small>Done by</small><b>${pro ? 'Garage' : 'DIY'}</b></div><div><small>VIN</small><b style="font-size:11px">${esc(v.vin || '—')}</b></div></div>
     <div class="ps-sum">${sum.join('')}</div>
     ${chk}${partsSec}${rems.length ? sec('Service reminders', rems.join('')) : ''}${dtc}${notes}${photos}
-    <div class="ps-foot"><span>Printed from DriveLog</span><span>${esc(wo.id)}${foot ? ' &middot; ' + esc(foot) : ''}</span></div></div>`;
+    <div class="ps-foot"><span>Printed from Spannerbook</span><span>${esc(wo.id)}${foot ? ' &middot; ' + esc(foot) : ''}</span></div></div>`;
 }
 
 function psCover(v, jobs, o) {
@@ -7514,13 +7521,13 @@ function psCover(v, jobs, o) {
   const rows = jobs.map((w, i) => `<tr><td style="white-space:nowrap">${fmtDate(w.datetime)}</td><td class="r" style="white-space:nowrap">${w.odometer ? fmtKm(w.odometer) : ''}</td><td><b>${esc(w.jobTitle)}</b></td><td>${isPro(w) ? 'Garage' : 'DIY'}</td><td class="r">${i + 1}</td></tr>`).join('');
   const tyreRows = fitted.map(x => { const l = latestTread(x), age = /^\d{4}$/.test(x.dot || '') ? tyreAgeYears(x) : null; return `<tr><td>${esc(posLabel(x.position))}</td><td>${esc([x.brand, x.model, x.size].filter(Boolean).join(' '))}</td><td>${x.dot ? esc(x.dot) + (age != null ? ` (${age.toFixed(1)} yrs)` : '') : '—'}</td><td class="r">${l ? l.mm.toFixed(1) + ' mm' : '—'}</td></tr>`; }).join('');
   return `<div class="ps ps-page">
-    <div class="ps-head"><div><div class="ps-brand">${PS_LOGO}DriveLog &middot; Service history</div><h2 class="ps-title" style="font-size:28px">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}</h2><div class="ps-car" style="font-size:15px">${esc(v.reg || '')}</div></div><div class="ps-ref">Printed ${fmtDate(new Date())}</div></div>
+    <div class="ps-head"><div><div class="ps-brand">${PS_LOGO}<span class="ps-nm"><b>Spanner</b><span>book</span></span> &middot; Service history</div><h2 class="ps-title" style="font-size:28px">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}</h2><div class="ps-car" style="font-size:15px">${esc(v.reg || '')}</div></div><div class="ps-ref">Printed ${fmtDate(new Date())}</div></div>
     <div class="ps-facts" style="margin-top:16px"><div><small>Odometer</small><b>${fmtKm(v.odometer)}</b></div><div><small>Records</small><b>${jobs.length} job${jobs.length === 1 ? '' : 's'}</b></div><div><small>DIY / garage</small><b>${t.diy} / ${t.pro}</b></div><div><small>VIN</small><b style="font-size:11px">${esc(v.vin || '—')}</b></div></div>
     <div class="ps-sec ps-two" style="margin-top:6px"><div style="flex:1;min-width:0"><div class="ps-h2">Contents</div><table><thead><tr><th>Date</th><th class="r">Odometer</th><th>Job</th><th>By</th><th class="r">Sheet</th></tr></thead><tbody>${rows}</tbody></table></div>${live ? `<div class="ps-qr" style="margin-top:20px">${(() => { try { return qrSvgString(live, 2); } catch (e) { return ''; } })()}Scan for the live digital service report</div>` : ''}</div>
     ${kf.length ? `<div class="ps-sec" style="margin-top:14px"><div class="ps-h2">Key facts</div><div class="ps-kf">${kf.map(k => `<div><small>${esc(k[0])}</small><b>${esc(k[1])}</b></div>`).join('')}</div></div>` : ''}
     ${tyreRows ? `<div class="ps-sec" style="margin-top:14px"><div class="ps-h2">Tyres fitted now</div><table><thead><tr><th>Wheel</th><th>Tyre</th><th>DOT</th><th class="r">Tread</th></tr></thead><tbody>${tyreRows}</tbody></table></div>` : ''}
     <div class="ps-intro">Each job in this folder has its own sheet with the checklist, parts used and notes, newest first.</div>
-    <div class="ps-foot"><span>Printed from DriveLog</span><span>Service history &middot; Cover</span></div></div>`;
+    <div class="ps-foot"><span>Printed from Spannerbook</span><span>Service history &middot; Cover</span></div></div>`;
 }
 
 let pfVeh = '', pfSel = new Set();
@@ -7795,7 +7802,7 @@ function shopPrint(ctx) {
   $('print-template').innerHTML = `<div class="paper p-4 space-y-5"><div class="flex justify-between items-start border-b-2 border-stone-800 pb-3 gap-3"><div><h2 class="text-2xl font-extrabold">${esc(title)}</h2><p class="text-sm text-stone-600">${esc(fmtDate(todayStr()))}</p></div>${printBrand('Vehicle maintenance log')}</div>
     <table><thead><tr><th style="width:2rem"></th><th>Item</th><th>Buy</th><th>Notes</th><th style="text-align:right">About</th></tr></thead><tbody>${lines.map(l => `<tr><td>&#9744;</td><td><b>${esc(l.kind === 'stock' ? l.inv.name : l.n.name)}</b>${l.kind === 'stock' && (l.inv.brand || l.inv.code) ? `<div style="font-size:.72rem;color:#475569">${esc([l.inv.brand, l.inv.code ? 'part no. ' + l.inv.code : ''].filter(Boolean).join(', '))}</div>` : ''}</td><td>${fmtQty(l.buy)} ${esc(l.kind === 'stock' ? unitShort(l.inv.unit) : unitShort(l.n.unit))}</td><td>${esc(l.kind === 'stock' ? 'have ' + fmtQty(l.have) + ', need ' + fmtQty(l.need) : [l.n.note, l.n.where].filter(Boolean).join(', '))}</td><td style="text-align:right">${l.est > 0 ? formatEur(l.est) : ''}</td></tr>`).join('')}</tbody></table>
     ${total > 0 ? `<p class="text-sm"><b>About ${formatEur(total)}</b> in total.</p>` : ''}</div>`;
-  printWithTitle(`${dmyShort(todayStr())} - Shopping List - DriveLog`);
+  printWithTitle(`${dmyShort(todayStr())} - Shopping List - Spannerbook`);
 }
 /* ---- inside a job ---- */
 let woNeeds = [], woShopLines = [];
