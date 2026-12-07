@@ -1998,7 +1998,7 @@
   .paper.ps-wrap{padding:0 !important}
   .paper .ps .ps-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:10px;border-bottom:3px solid #f59e0b}
   .paper .ps .ps-brand{display:flex;align-items:center;gap:8px;color:#78716c;font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin-bottom:6px}
-  .paper .ps .ps-logo{width:22px;height:22px;border-radius:6px;background:#1c1917;display:inline-grid;place-items:center;flex:none}
+  .paper .ps .ps-logo{width:34px;height:34px;border-radius:9px;background:#1c1917;display:inline-grid;place-items:center;flex:none}
   .paper .ps .ps-title{font-size:23px;font-weight:700;letter-spacing:-.01em;line-height:1.15;margin:0}
   .paper .ps .ps-car{color:#b45309;font-weight:700;font-size:13px;margin-top:2px}
   .paper .ps .ps-ref{text-align:right;color:#78716c;font-size:11px;flex:none}
@@ -2054,7 +2054,7 @@
     .paper .ps .ps-title{font-size:19px}
   }
   #print-template { display:none; }
-  .paper .ps .ps-brand .ps-nm{text-transform:none;letter-spacing:-.01em;font-size:15px;color:#1c1917}
+  .paper .ps .ps-brand .ps-nm{text-transform:none;letter-spacing:-.01em;font-size:19px;color:#1c1917}
   .paper .ps .ps-brand .ps-nm b{font-weight:800}
   .paper .ps .ps-brand .ps-nm span{font-weight:300}
   @media (max-width:639px) {
@@ -2084,9 +2084,9 @@
     .paper .ps .ps-chk thead { display: table-header-group; }
   }
 </style>
-<link rel="manifest" href="manifest.webmanifest?v=15">
-<link rel="icon" href="icon.svg?v=15" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=15">
+<link rel="manifest" href="manifest.webmanifest?v=16">
+<link rel="icon" href="icon.svg?v=16" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=16">
 </head>
 <body class="bg-stone-900 text-stone-100 min-h-screen font-sans flex flex-col antialiased">
 
@@ -2095,7 +2095,7 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
       <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
-        <svg class="w-10 h-10 rounded-lg shadow-lg shadow-black/40 shrink-0" viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" rx="44" fill="#1c1917"/><g fill="none" stroke="#f59e0b" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="52" width="144" height="96" rx="28" stroke-width="9" opacity=".55"/><path d="M42 102H78L92 62L114 142L128 90L138 102H158" stroke-width="12"/></g></svg>
+        <svg class="w-10 h-10 rounded-lg shadow-lg shadow-black/40 shrink-0" viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" rx="44" fill="#1c1917"/><g transform="translate(100 100) scale(1.3) translate(-100 -100)"><rect x="54" y="38" width="92" height="124" rx="12" fill="#f59e0b"/><rect x="54" y="38" width="16" height="124" rx="8" fill="#b36f05"/><path d="M100 36c28 34 46 56 46 80a46 46 0 0 1-92 0c0-24 18-46 46-80z" fill="#1c1917" transform="translate(108 100) scale(.46) translate(-100 -99)"/><path d="M108 100V122M97 111H119" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/></g></svg>
         <div>
           <h1 class="text-lg leading-none tracking-tight text-white"><span style="font-weight:800">Auto</span><span style="font-weight:300">GP</span></h1>
           <p class="text-xs text-stone-400 mt-0.5">Service history, sorted.</p>
@@ -5954,7 +5954,7 @@ function printHistory() {
 }
 
 /* AutoGP mark for printouts (SVG prints even when the browser drops background colours) */
-const LOGO_SVG = '<svg width="44" height="44" viewBox="0 0 200 200" style="flex:none;print-color-adjust:exact;-webkit-print-color-adjust:exact" aria-hidden="true"><rect width="200" height="200" rx="44" fill="#1c1917"/><g fill="none" stroke="#f59e0b" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="52" width="144" height="96" rx="28" stroke-width="9" opacity=".55"/><path d="M42 102H78L92 62L114 142L128 90L138 102H158" stroke-width="12"/></g></svg>';
+const LOGO_SVG = '<svg width="44" height="44" viewBox="0 0 200 200" style="flex:none;print-color-adjust:exact;-webkit-print-color-adjust:exact" aria-hidden="true"><rect width="200" height="200" rx="44" fill="#1c1917"/><g transform="translate(100 100) scale(1.3) translate(-100 -100)"><rect x="54" y="38" width="92" height="124" rx="12" fill="#f59e0b"/><rect x="54" y="38" width="16" height="124" rx="8" fill="#b36f05"/><path d="M100 36c28 34 46 56 46 80a46 46 0 0 1-92 0c0-24 18-46 46-80z" fill="#1c1917" transform="translate(108 100) scale(.46) translate(-100 -99)"/><path d="M108 100V122M97 111H119" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/></g></svg>';
 const printBrand = sub => `<div style="display:flex;align-items:center;gap:10px;justify-content:flex-end">${LOGO_SVG}<div class="text-right text-sm"><div style="font-size:1.05rem"><b style="font-weight:800">Auto</b><span style="font-weight:300">GP</span></div><div class="text-stone-600">${sub}</div></div></div>`;
 
 /* ---------- vehicle specs card ---------- */
@@ -6301,13 +6301,23 @@ class PdfDoc {
   rrect(x, y, w, h, r, fill) { const k = 0.5523 * r, H = this.H, f = n => this.f(n), t = H - y, b = H - y - h; this.ops.push(`${PdfDoc.col(fill)} rg ${f(x + r)} ${f(b)} m ${f(x + w - r)} ${f(b)} l ${f(x + w - r + k)} ${f(b)} ${f(x + w)} ${f(b + r - k)} ${f(x + w)} ${f(b + r)} c ${f(x + w)} ${f(t - r)} l ${f(x + w)} ${f(t - r + k)} ${f(x + w - r + k)} ${f(t)} ${f(x + w - r)} ${f(t)} c ${f(x + r)} ${f(t)} l ${f(x + r - k)} ${f(t)} ${f(x)} ${f(t - r + k)} ${f(x)} ${f(t - r)} c ${f(x)} ${f(b + r)} l ${f(x)} ${f(b + r - k)} ${f(x + r - k)} ${f(b)} ${f(x + r)} ${f(b)} c f`); }
   text(x, y, s, size, bold, color) { this.ops.push(`BT /F${bold ? 2 : 1} ${size} Tf ${PdfDoc.col(color)} rg ${this.f(x)} ${this.f(this.H - y)} Td <${pdfHex(s)}> Tj ET`); }
   textR(xr, y, s, size, bold, color) { this.text(xr - pdfW(s, size, bold), y, s, size, bold, color); }
-  logo(x, y, s) {   // the AutoGP pulse-in-frame mark on its charcoal tile
-    const k = s / 200, X = a => this.f(x + a * k), Y = a => this.f(this.H - (y + a * k));
+  logo(x, y, s) {   // the AutoGP service book with an oil drop and cross, on its charcoal tile
+    const k = s / 200;
+    const M = (px, py) => [100 + (px - 100) * 1.3, 100 + (py - 100) * 1.3];   // book is drawn 1.3x
+    const P = (px, py) => { const q = M(px, py); return [x + q[0] * k, y + q[1] * k]; };
+    const poly = (pts, col) => { this.ops.push(`${PdfDoc.col(col)} rg ` + pts.map((p, i) => { const q = P(p[0], p[1]); return `${this.f(q[0])} ${this.f(this.H - q[1])} ${i ? 'l' : 'm'}`; }).join(' ') + ' h f'); };
+    const bez = (p0, c1, c2, p1, n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u*u*u*p0[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t*t*t*p1[0], u*u*u*p0[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t*t*t*p1[1]]; });
     this.rrect(x, y, s, s, 44 * k, '#292524');
-    this.rrect(x + 23.5 * k, y + 47.5 * k, 153 * k, 105 * k, 32 * k, '#996816');
-    this.rrect(x + 32.5 * k, y + 56.5 * k, 135 * k, 87 * k, 23.5 * k, '#292524');
-    const pts = [[42, 102], [78, 102], [92, 62], [114, 142], [128, 90], [138, 102], [158, 102]];
-    this.ops.push(`${PdfDoc.col('#f59e0b')} RG ${this.f(12 * k)} w 1 J 1 j ` + pts.map((p, i) => `${X(p[0])} ${Y(p[1])} ${i ? 'l' : 'm'}`).join(' ') + ' S');
+    const bk = P(54, 38), bw = 92 * 1.3 * k, bh = 124 * 1.3 * k;
+    this.rrect(bk[0], bk[1], bw, bh, 12 * 1.3 * k, '#f59e0b');
+    this.rrect(bk[0], bk[1], 16 * 1.3 * k, bh, 8 * 1.3 * k, '#b36f05');
+    const d = (px, py) => [(px - 100) * 0.46 + 108, (py - 99) * 0.46 + 100];   // drop: scaled .46, centred at (108,100)
+    const drop = [].concat(bez([100, 36], [128, 70], [146, 92], [146, 116], 10),
+      Array.from({ length: 17 }, (_, i) => { const th = Math.PI * i / 16; return [100 + 46 * Math.cos(th), 116 + 46 * Math.sin(th)]; }),
+      bez([54, 116], [54, 92], [72, 70], [100, 36], 10)).map(p => d(p[0], p[1]));
+    poly(drop, '#292524');
+    const line = (x1, y1, x2, y2) => { const a1 = P(x1, y1), a2 = P(x2, y2); this.ops.push(`${PdfDoc.col('#f59e0b')} RG ${this.f(7 * 1.3 * k)} w 1 J ${this.f(a1[0])} ${this.f(this.H - a1[1])} m ${this.f(a2[0])} ${this.f(this.H - a2[1])} l S`); };
+    line(108, 100, 108, 122); line(97, 111, 119, 111);
   }
   bytes(title) {
     const n = this.pages.length, objs = [];
@@ -7461,7 +7471,7 @@ function setPrintOpt(k, on) {
 }
 
 const fmtHm = sec => { sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? `${h}h ${String(m).padStart(2, '0')}m` : m ? `${m}m` : sec ? '<1m' : '—'; };
-const PS_LOGO = '<span class="ps-logo"><svg width="16" height="16" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#f59e0b" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="52" width="144" height="96" rx="28" stroke-width="9" opacity=".55"/><path d="M42 102H78L92 62L114 142L128 90L138 102H158" stroke-width="12"/></g></svg></span>';
+const PS_LOGO = '<span class="ps-logo"><svg width="34" height="34" viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(100 100) scale(1.3) translate(-100 -100)"><rect x="54" y="38" width="92" height="124" rx="12" fill="#f59e0b"/><rect x="54" y="38" width="16" height="124" rx="8" fill="#b36f05"/><path d="M100 36c28 34 46 56 46 80a46 46 0 0 1-92 0c0-24 18-46 46-80z" fill="#1c1917" transform="translate(108 100) scale(.46) translate(-100 -99)"/><path d="M108 100V122M97 111H119" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/></g></svg></span>';
 const psQr = (url, cap) => { try { return `<a class="ps-qr" href="${esc(url)}" target="_blank" rel="noopener">${qrSvgString(url, 2)}${cap}</a>`; } catch (e) { return ''; } };
 const addMonthsIso = (iso, m) => { const d = new Date(iso + 'T00:00:00'); d.setMonth(d.getMonth() + m); return d.toISOString().slice(0, 10); };
 
