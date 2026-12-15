@@ -1986,6 +1986,17 @@
   .pp-row { display:flex; width:100%; align-items:center; justify-content:space-between; gap:.75rem; background:#292524; border:1px solid #44403c; border-left:4px solid; border-radius:.625rem; padding:.625rem .75rem; margin-bottom:.4rem; }
   .pp-row:active, .pp-row.pp-cur { background:#3a3532; }
   .pp-row.r-other { opacity:.62; }
+  .loc-tag,.ord-tag,.rec-tag { display:inline-block; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:6px; border:1px solid; }
+  .loc-tag { color:#fcd34d; border-color:#b45309; background:rgba(120,53,15,.35); }
+  .ord-tag { color:#7dd3fc; border-color:#0369a1; background:rgba(8,47,73,.6); }
+  .bg-emerald-500 { background-color:#10b981; }
+  .hover\:bg-emerald-400:hover { background-color:#34d399; }
+  .hover\:bg-violet-500\/30:hover { background-color:rgba(139,92,246,.3); }
+  .text-sky-200 { color:#bae6fd; }
+  .text-violet-200 { color:#ddd6fe; }
+  @media (min-width:640px){ .sm\:w-64 { width:16rem; } }
+  .st-chip { font-size:.8rem; font-weight:600; padding:.55rem .8rem; border-radius:.6rem; border:1px solid #44403c; background:#0c0a09; color:#d6d3d1; }
+  .st-chip.on { background:#f59e0b; color:#1c1917; border-color:#f59e0b; }
   .pp-tag { display:inline-block; font-size:10px; font-weight:600; padding:1px 6px; border-radius:5px; vertical-align:1px; margin-left:3px; }
   .pp-any { background:#57534e55; color:#d6d3d1; border:1px solid #57534e; }
   .pp-car { background:#8b5cf624; color:#c4b5fd; border:1px solid #8b5cf655; font-weight:700; }
@@ -2084,9 +2095,9 @@
     .paper .ps .ps-chk thead { display: table-header-group; }
   }
 </style>
-<link rel="manifest" href="manifest.webmanifest?v=16">
-<link rel="icon" href="icon.svg?v=16" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=16">
+<link rel="manifest" href="manifest.webmanifest?v=17">
+<link rel="icon" href="icon.svg?v=17" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=17">
 </head>
 <body class="bg-stone-900 text-stone-100 min-h-screen font-sans flex flex-col antialiased">
 
@@ -2124,6 +2135,7 @@
       <button onclick="openWorkOrderModal()" class="btn btn-primary"><i data-lucide="plus" class="w-4 h-4"></i> New Work Order</button>
     </div>
 
+    <div id="dash-order-nudge" onclick="invView='stock';invStatus='order';switchTab('inventory')" class="hidden items-center gap-3 bg-stone-800 border border-sky-500/40 rounded-xl px-4 py-3 cursor-pointer"></div>
     <div id="dash-shop-nudge" onclick="invView='shop';switchTab('inventory')" class="hidden items-center gap-3 bg-stone-800 border border-amber-500/40 rounded-xl px-4 py-3 cursor-pointer"></div>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
       <div onclick="switchTab('vehicles')" class="bg-stone-800 border border-stone-700/80 hover:border-amber-500/50 p-4 rounded-xl cursor-pointer transition-all">
@@ -2195,11 +2207,13 @@
     <div class="bg-stone-800 border border-stone-700 p-4 rounded-xl space-y-3">
       <div class="relative">
         <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-stone-400"></i>
-        <input type="text" id="inventory-search" oninput="renderInventory()" placeholder="Search parts by name, code, brand, vendor..." class="inp" style="padding-left:2.25rem">
+        <input type="text" id="inventory-search" oninput="renderInventory()" placeholder="Search parts by name, code, brand, vendor, location..." class="inp" style="padding-left:2.25rem">
       </div>
       <div id="inv-status-chips" class="flex flex-wrap gap-2"></div>
       <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
         <select id="inv-vehicle-filter" onchange="invVeh=this.value;renderInventory()" class="inp sm:w-80"></select>
+        <select id="inv-loc-filter" onchange="invLoc=this.value;renderInventory()" class="inp sm:w-64"></select>
+        <button id="inv-loc-rename" onclick="renameLocation()" class="btn btn-secondary hidden" style="padding:.5rem .75rem;font-size:.75rem">Rename location</button>
         <button id="inv-copy-btn" onclick="copyOrderList()" class="btn btn-secondary hidden" style="padding:.5rem .75rem;font-size:.75rem"><i data-lucide="copy" class="w-4 h-4"></i> <span id="inv-copy-label">Copy order list</span></button>
         <button onclick="openReorder()" class="btn btn-secondary" style="padding:.5rem .75rem;font-size:.75rem"><i data-lucide="list-checks" class="w-4 h-4"></i> Reorder list</button>
       </div>
@@ -2407,6 +2421,61 @@
 </div>
 
 <!-- MODAL: QUICK ODOMETER -->
+<div id="modal-recv" class="modal hidden">
+  <div class="bg-stone-800 border border-stone-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+    <div class="flex justify-between items-center border-b border-stone-700 pb-3">
+      <h3 class="text-lg font-bold text-white">📦 Received</h3>
+      <button onclick="closeModal('modal-recv')" class="icon-btn text-stone-300 hover:text-white bg-stone-700/60" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <form onsubmit="saveRecv(event)" class="space-y-4">
+      <input type="hidden" id="recv-id">
+      <p id="recv-name" class="text-sm font-bold text-white"></p>
+      <div><label class="lbl">Quantity received <span id="recv-of" class="text-stone-400 font-normal"></span></label><input type="number" step="0.01" min="0.01" id="recv-qty" required class="inp"></div>
+      <div><label class="lbl">Where did you put it?</label><input type="text" id="recv-loc" placeholder="e.g. Shelf B3 · Garage" class="inp" autocomplete="off"><div id="recv-loc-chips" class="flex flex-wrap gap-1.5 mt-2"></div></div>
+      <p id="recv-stock" class="text-xs text-stone-400"></p>
+      <div class="flex justify-end gap-3 pt-2">
+        <button type="button" onclick="closeModal('modal-recv')" class="btn btn-secondary">Later</button>
+        <button type="submit" class="btn btn-primary">Confirm received</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="modal-inspect" class="modal hidden">
+  <div class="bg-stone-800 border border-stone-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="flex justify-between items-center border-b border-stone-700 pb-3">
+      <h3 class="text-lg font-bold text-white flex items-center gap-2"><i data-lucide="search" class="w-5 h-5 text-amber-400"></i> Inspected</h3>
+      <button onclick="closeModal('modal-inspect')" class="icon-btn text-stone-300 hover:text-white bg-stone-700/60" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <form onsubmit="saveInspect(event)" class="space-y-4">
+      <input type="hidden" id="insp-id">
+      <div><p id="insp-name" class="text-sm font-bold text-amber-400"></p><p class="text-xs text-stone-400 mt-1">Log what you found without resetting the reminder. Use "Mark done" when you actually replace or service it.</p></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="lbl">Date</label><input type="date" id="insp-date" required class="inp"></div>
+        <div><label class="lbl">Odometer (<span class="u-d">km</span>)</label><input type="number" min="0" id="insp-km" data-dist class="inp"></div>
+      </div>
+      <div class="bg-stone-900/60 p-3 rounded-lg border border-stone-700/60 space-y-3">
+        <div class="grid grid-cols-3 gap-3">
+          <div><label class="lbl">Side 1 (mm)</label><input type="number" step="0.1" min="0" id="insp-a" placeholder="e.g. 6.2" class="inp"></div>
+          <div><label class="lbl">Side 2 (mm)</label><input type="number" step="0.1" min="0" id="insp-b" placeholder="e.g. 5.8" class="inp"></div>
+          <div><label class="lbl">Minimum (mm)</label><input type="number" step="0.1" min="0" id="insp-min" placeholder="e.g. 3" class="inp"></div>
+        </div>
+        <span class="text-[10px] text-stone-400">Optional. e.g. brake pad thickness left and right (side 1 and 2 are just two measurements, name them in the note). You get a warning when one gets close to the minimum.</span>
+      </div>
+      <div class="bg-stone-900/60 p-3 rounded-lg border border-stone-700/60 space-y-2">
+        <label class="lbl">Check again in (optional, whichever comes first)</label>
+        <div class="grid grid-cols-2 gap-3">
+          <div><input type="number" min="0" id="insp-ra-km" data-dist placeholder="distance, e.g. 10000" class="inp"><span class="text-[10px] text-stone-400"><span class="u-d">km</span></span></div>
+          <div><input type="number" min="0" id="insp-ra-mo" placeholder="months, e.g. 6" class="inp"><span class="text-[10px] text-stone-400">months</span></div>
+        </div>
+      </div>
+      <div><label class="lbl">Note</label><input type="text" id="insp-note" placeholder="e.g. Front left and right, even wear" class="inp"></div>
+      <div class="flex justify-end gap-3 pt-2 border-t border-stone-700">
+        <button type="button" onclick="closeModal('modal-inspect')" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save inspection</button>
+      </div>
+    </form>
+  </div>
+</div>
 <div id="modal-odometer" class="modal hidden">
   <div class="bg-stone-800 border border-stone-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
     <div class="flex justify-between items-center border-b border-stone-700 pb-3">
@@ -2439,6 +2508,14 @@
       <input type="hidden" id="inv-id"><input type="hidden" id="inv-restock">
       <div><label class="lbl">Item Name *</label><input type="text" id="inv-name" required placeholder="e.g. 5W-30 Synthetic Engine Oil" class="inp"></div>
       <div><label class="lbl">For vehicle</label><select id="inv-vehicle" class="inp"></select></div>
+      <input type="hidden" id="inv-status" value="received">
+      <div id="inv-status-wrap"><label class="lbl">Status</label><div class="flex gap-2"><button type="button" id="inv-st-received" onclick="invSetStatus('received')" class="st-chip on">📦 Received (in hand)</button><button type="button" id="inv-st-ordered" onclick="invSetStatus('ordered')" class="st-chip">🚚 Ordered (on its way)</button></div></div>
+      <div id="inv-order-wrap" class="hidden bg-sky-500/10 border border-sky-500/30 rounded-lg p-3 space-y-3">
+        <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Order date</label><input type="date" id="inv-ord-date" class="inp"></div><div><label class="lbl">Expected delivery</label><input type="date" id="inv-ord-due" class="inp"></div></div>
+        <div><label class="lbl">Order / tracking ref (optional)</label><input type="text" id="inv-ord-ref" placeholder="e.g. ECP-448812" class="inp"></div>
+        <p class="text-[11px] text-sky-200">Stock stays at its current count until you mark it received.</p>
+      </div>
+      <div><label class="lbl">Storage location</label><input type="text" id="inv-loc" placeholder="e.g. Shelf B3 · Garage" class="inp" autocomplete="off"><div id="inv-loc-chips" class="flex flex-wrap gap-1.5 mt-2"></div><span class="text-[10px] text-stone-400">Where you keep it. Shows in the part picker on work orders. Can be added later, when it arrives.</span></div>
       <div class="grid grid-cols-2 gap-4">
         <div><label class="lbl">Manufacturer / Brand</label><input type="text" id="inv-brand" placeholder="e.g. Castrol / Bosch" class="inp"></div>
         <div><label class="lbl">Vendor / Store</label><input type="text" id="inv-vendor" placeholder="e.g. Euro Car Parts UK" class="inp"></div>
@@ -4896,7 +4973,24 @@ function saveQuickOdometer(e) {
 }
 
 /* ---------- INVENTORY ---------- */
-let invStatus = 'all', invVeh = '';
+let invStatus = 'all', invVeh = '', invLoc = '';
+const allLocations = () => [...new Set(state.inventory.map(i => (i.location || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+function locChips(boxId, inputId) {
+  const box = $(boxId); if (!box) return; const l = allLocations();
+  box.innerHTML = l.map(x => `<button type="button" class="st-chip" style="padding:.35rem .6rem;font-size:.72rem" data-loc="${esc(x)}">${esc(x)}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { $(inputId).value = b.dataset.loc; });
+}
+function invSetStatus(st) {
+  $('inv-status').value = st; $('inv-st-received').classList.toggle('on', st === 'received'); $('inv-st-ordered').classList.toggle('on', st === 'ordered');
+  $('inv-order-wrap').classList.toggle('hidden', st !== 'ordered');
+  const base = $('inv-restock').value === '1' ? 'Quantity to add' : 'Quantity'; $('inv-qty-label').textContent = st === 'ordered' ? base.replace('Quantity to add', 'Quantity to order').replace(/^Quantity$/, 'Quantity ordered') + ' *' : (invQtyLabelBase || 'Quantity *');
+  if (st === 'ordered') { if (!$('inv-ord-date').value) $('inv-ord-date').value = todayStr(); }
+}
+let invQtyLabelBase = 'Quantity *';
+function renameLocation() {
+  if (!invLoc || invLoc === '__none') return; const n = prompt('Rename this location everywhere to:', invLoc); if (n === null) return; const nn = n.trim(); if (!nn || nn === invLoc) return;
+  state.inventory.forEach(i => { if ((i.location || '').trim() === invLoc) i.location = nn; }); invLoc = nn; commit(); toast('Location renamed');
+}
 const stockOf = i => i.qty <= 0 ? 'out' : (i.qty <= (i.low || 0) ? 'low' : 'ok');
 const vehName = id => { const v = state.vehicles.find(x => x.id === id); return v ? `${v.make} ${v.model}` : ''; };
 const ownedByVehicle = i => !!(i.vehicleId && state.vehicles.some(v => v.id === i.vehicleId));
@@ -4909,7 +5003,8 @@ function setInvStatus(s) { invStatus = s; renderInventory(); }
 function inventoryBase() {
   const q = ($('inventory-search')?.value || '').toLowerCase();
   return state.inventory.filter(i => {
-    if (q && ![i.name, i.code, i.brand, i.vendor, i.batch].some(f => (f || '').toLowerCase().includes(q))) return false;
+    if (q && ![i.name, i.code, i.brand, i.vendor, i.batch, i.location].some(f => (f || '').toLowerCase().includes(q))) return false;
+    if (invLoc === '__none' ? !!(i.location || '').trim() : (invLoc && (i.location || '').trim() !== invLoc)) return false;
     if (invVeh === '__shared') return !ownedByVehicle(i);
     if (invVeh) return !ownedByVehicle(i) || i.vehicleId === invVeh;
     return true;
@@ -4921,22 +5016,25 @@ function renderInventory() {
   if (invVeh && invVeh !== '__shared' && !state.vehicles.some(v => v.id === invVeh)) invVeh = '';
   sel.innerHTML = `<option value="">All vehicles</option>` + state.vehicles.map(v => `<option value="${v.id}">${esc(v.make)} ${esc(v.model)} (+ shared parts)</option>`).join('') + `<option value="__shared">Shared / any vehicle only</option>`;
   sel.value = invVeh;
+  const locs = allLocations(); if (invLoc && invLoc !== '__none' && !locs.includes(invLoc)) invLoc = '';
+  $('inv-loc-filter').innerHTML = `<option value="">📍 All locations</option><option value="__none">No location set</option>` + locs.map(l => `<option value="${esc(l)}">📍 ${esc(l)}</option>`).join(''); $('inv-loc-filter').value = invLoc;
+  $('inv-loc-rename').classList.toggle('hidden', !invLoc || invLoc === '__none');
 
   const base = inventoryBase();
-  const cnt = { all: base.length, stock: base.filter(i => i.qty > 0).length, low: base.filter(i => stockOf(i) === 'low').length, out: base.filter(i => stockOf(i) === 'out').length };
-  const chips = [['all', 'All'], ['stock', 'In stock'], ['low', 'Low stock'], ['out', 'Out of stock']];
+  const cnt = { all: base.length, order: base.filter(i => i.onOrder).length, stock: base.filter(i => i.qty > 0).length, low: base.filter(i => stockOf(i) === 'low').length, out: base.filter(i => stockOf(i) === 'out').length };
+  const chips = [['all', 'All'], ['order', 'On order'], ['stock', 'In stock'], ['low', 'Low stock'], ['out', 'Out of stock']];
   $('inv-status-chips').innerHTML = chips.map(([k, label]) => {
     const on = invStatus === k;
     const tone = k === 'low' && cnt.low ? 'border-rose-500/40' : '';
     return `<button onclick="setInvStatus('${k}')" class="px-3 py-2 rounded-lg text-xs font-semibold border ${on ? 'bg-amber-500 text-stone-900 border-amber-500' : 'bg-stone-900 text-stone-300 border-stone-700 hover:text-white ' + tone}">${label} <span class="opacity-70">(${cnt[k]})</span></button>`;
   }).join('');
   $('inv-out-note').classList.toggle('hidden', invStatus !== 'out');
-  const toOrder = base.filter(i => stockOf(i) !== 'ok').length;
+  const toOrder = base.filter(i => stockOf(i) !== 'ok' && !i.onOrder).length;
   $('inv-copy-btn').classList.toggle('hidden', !toOrder);
   $('inv-copy-label').textContent = `Copy order list (${toOrder})`;
 
   const rank = { low: 0, ok: 1, out: 2 };
-  const rows = base.filter(i => invStatus === 'all' ? true : invStatus === 'stock' ? i.qty > 0 : stockOf(i) === invStatus)
+  const rows = base.filter(i => invStatus === 'all' ? true : invStatus === 'order' ? !!i.onOrder : invStatus === 'stock' ? i.qty > 0 : stockOf(i) === invStatus)
     .sort((a, b) => rank[stockOf(a)] - rank[stockOf(b)] || a.name.localeCompare(b.name));
 
   $('inventory-table-body').innerHTML = rows.length ? rows.map(i => {
@@ -4944,13 +5042,17 @@ function renderInventory() {
     const vChip = ownedByVehicle(i)
       ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">${esc(vehName(i.vehicleId))}</span>`
       : `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-700/60 text-stone-300 border border-stone-600">Any vehicle</span>`;
+    const locTag = (i.location || '').trim() ? `<span class="loc-tag">📍 ${esc(i.location)}</span>` : `<span class="loc-tag" style="opacity:.45">📍 No location yet</span>`;
+    const o = i.onOrder, ordTag = o ? `<span class="ord-tag">🚚 ${fmtQty(o.qty)} ${esc(i.unit)} on order</span>` : '';
+    const late = o && o.due && o.due < todayStr();
+    const ordHtml = o ? `<div class="mt-2 rounded-lg border border-sky-500/30 bg-sky-500/10 p-2 text-[11px] text-sky-200"><div>${o.date ? 'Ordered ' + fmtDate(o.date) : 'On order'}${i.vendor ? ' · ' + esc(i.vendor) : ''}${o.due ? ' · <span class="' + (late ? 'text-rose-300 font-bold' : '') + '">due ' + fmtDate(o.due) + (late ? ' (late)' : '') + '</span>' : ''}${o.ref ? ' · ref ' + esc(o.ref) : ''}</div><div class="flex gap-2 mt-2"><button onclick="openRecv('${i.id}')" class="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-900 font-bold text-xs">✓ Mark received</button><button onclick="cancelOrder('${i.id}')" class="px-3 py-2 rounded-lg bg-stone-700 hover:bg-stone-600 text-stone-200 text-xs">Cancel order</button></div></div>` : '';
     const usage = u.last ? `Last used ${fmtDate(u.last.datetime)}${vehName(u.last.vehicleId) ? ' on ' + esc(vehName(u.last.vehicleId)) : ''} • used ${u.count}×` : 'Not used in a job yet';
     const badge = st === 'low' ? '<span class="text-[10px] font-bold px-1.5 py-0.5 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded">LOW</span>'
       : st === 'out' ? '<span class="text-[10px] font-bold px-1.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded">OUT</span>' : '';
     return `
     <tr class="hover:bg-stone-800/50 ${st === 'out' ? 'opacity-90' : ''}">
       <td class="first py-3 px-4"><div class="font-bold text-white text-sm">${esc(i.name)}</div><div class="text-xs text-stone-400">${i.brand ? esc(i.brand) + ' • ' : ''}Batch: ${esc(i.batch || 'N/A')}</div>
-        <div class="mt-1.5">${vChip}</div><div class="text-[11px] text-stone-500 mt-1">${usage}</div></td>
+        <div class="mt-1.5 flex flex-wrap gap-1">${vChip}${locTag}${ordTag}</div>${ordHtml}<div class="text-[11px] text-stone-500 mt-1">${usage}</div></td>
       <td data-label="Vendor / Code" class="py-3 px-4"><div><div class="text-xs text-stone-200">${esc(i.vendor || 'Direct store')}</div><div class="text-[11px] font-mono text-stone-400">${esc(i.code || 'No code')}</div></div></td>
       <td data-label="Stock" class="py-3 px-4"><div class="flex items-center gap-2"><span class="font-bold text-sm text-white whitespace-nowrap">${i.qty} ${esc(i.unit)}</span>${badge}</div>
         <div class="flex gap-1 mt-1">${st === 'out' ? '' : `<button onclick="adjustStock('${i.id}',-1)" class="px-3.5 py-2 bg-stone-700 hover:bg-stone-600 text-sm rounded text-stone-200">-1</button>`}<button onclick="adjustStock('${i.id}',1)" class="px-3.5 py-2 bg-stone-700 hover:bg-stone-600 text-sm rounded text-stone-200">+1</button><button onclick="openInventoryModal('${i.id}',true)" class="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-semibold rounded">Restock</button></div></td>
@@ -4962,7 +5064,7 @@ function renderInventory() {
   icons();
 }
 function copyOrderList() {
-  const rows = inventoryBase().filter(i => stockOf(i) !== 'ok');
+  const rows = inventoryBase().filter(i => stockOf(i) !== 'ok' && !i.onOrder);
   if (!rows.length) return toast('Nothing to order');
   const text = rows.map(i => '• ' + [i.name, i.code, i.brand, i.vendor, ownedByVehicle(i) ? '(' + vehName(i.vehicleId) + ')' : ''].filter(Boolean).join(' - ')).join('\n');
   if (!navigator.clipboard) return toast('Copy is not available in this browser');
@@ -4971,7 +5073,9 @@ function copyOrderList() {
 function adjustStock(id, d) { const i = state.inventory.find(x => x.id === id); if (i) { i.qty = Math.max(0, +(i.qty + d).toFixed(2)); commit(); } }
 function openInventoryModal(id = null, restock = false) {
   $('form-inventory').reset(); $('inv-id').value = ''; $('inv-restock').value = '';
-  $('inv-qty-label').textContent = 'Quantity *';
+  $('inv-qty-label').textContent = 'Quantity *'; invQtyLabelBase = 'Quantity *';
+  $('inv-st-received').classList.add('on'); $('inv-st-ordered').classList.remove('on'); $('inv-status').value = 'received'; $('inv-order-wrap').classList.add('hidden');
+  $('inv-status-wrap').classList.toggle('hidden', !!id && !restock);
   $('modal-inventory-title').textContent = id ? (restock ? 'Restock item' : 'Edit Inventory Item') : 'Add Inventory Item';
   $('inv-vehicle').innerHTML = `<option value="">Any vehicle / shared</option>` + vehOptionsLive(id && (state.inventory.find(x => x.id === id) || {}).vehicleId);
   if (!id && invVeh && invVeh !== '__shared') $('inv-vehicle').value = invVeh;   // new item defaults to the vehicle you are filtering by
@@ -4980,8 +5084,11 @@ function openInventoryModal(id = null, restock = false) {
     $('inv-id').value = i.id; $('inv-name').value = i.name; $('inv-brand').value = i.brand || ''; $('inv-vendor').value = i.vendor || ''; $('inv-code').value = i.code || ''; $('inv-batch').value = i.batch || '';
     $('inv-qty').value = i.qty; $('inv-unit').value = i.unit || 'pcs'; $('inv-low').value = i.low ?? ''; $('inv-price').value = i.price; $('inv-currency').value = i.currency || 'EUR';
     $('inv-vehicle').value = ownedByVehicle(i) ? i.vehicleId : ''; $('inv-warranty').value = i.warrantyMonths || '';
-    if (restock) { $('inv-restock').value = '1'; $('inv-qty-label').textContent = `Quantity to add (now ${i.qty} ${i.unit}) *`; $('inv-qty').value = ''; $('inv-qty').placeholder = 'e.g. 2'; }
+    $('inv-loc').value = i.location || '';
+    if (!restock && i.onOrder) { $('inv-order-wrap').classList.remove('hidden'); $('inv-ord-date').value = i.onOrder.date || ''; $('inv-ord-due').value = i.onOrder.due || ''; $('inv-ord-ref').value = i.onOrder.ref || ''; }
+    if (restock) { $('inv-restock').value = '1'; $('inv-qty-label').textContent = invQtyLabelBase = `Quantity to add (now ${i.qty} ${i.unit}) *`; $('inv-qty').value = ''; $('inv-qty').placeholder = 'e.g. 2'; }
   }
+  locChips('inv-loc-chips', 'inv-loc');
   invAllowContainer = !id || restock; $('inv-container').checked = false; $('inv-cont-size').value = ''; $('inv-cont-total').value = ''; invContainerToggle(); invUnitChanged();
   openModal('modal-inventory');
   if (restock) setTimeout(() => $('inv-qty').focus(), 60);
@@ -4989,9 +5096,12 @@ function openInventoryModal(id = null, restock = false) {
 function saveInventory(e) {
   e.preventDefault();
   const id = $('inv-id').value, old = state.inventory.find(x => x.id === id), restock = $('inv-restock').value === '1' && !!old;
-  const entered = parseFloat($('inv-qty').value) || 0, qty = restock ? +(old.qty + entered).toFixed(2) : entered;
+  const entered = parseFloat($('inv-qty').value) || 0, ordering = (!old || restock) && $('inv-status').value === 'ordered';
+  const qty = ordering ? (restock ? old.qty : 0) : restock ? +(old.qty + entered).toFixed(2) : entered;
   const price = parseFloat($('inv-price').value) || 0, currency = $('inv-currency').value, vendor = $('inv-vendor').value.trim(), cont = $('inv-container').checked && !$('inv-container-wrap').classList.contains('hidden');
-  const data = Object.assign({}, old || {}, { id: id || uid('i'), vehicleId: $('inv-vehicle').value, name: $('inv-name').value.trim(), brand: $('inv-brand').value.trim(), vendor, code: $('inv-code').value.trim(), batch: $('inv-batch').value.trim(), qty, unit: $('inv-unit').value, low: parseFloat($('inv-low').value) || 0, price, currency, warrantyMonths: parseInt($('inv-warranty').value) || 0 });
+  const data = Object.assign({}, old || {}, { id: id || uid('i'), vehicleId: $('inv-vehicle').value, name: $('inv-name').value.trim(), brand: $('inv-brand').value.trim(), vendor, code: $('inv-code').value.trim(), batch: $('inv-batch').value.trim(), qty, unit: $('inv-unit').value, low: parseFloat($('inv-low').value) || 0, price, currency, warrantyMonths: parseInt($('inv-warranty').value) || 0, location: $('inv-loc').value.trim() });
+  if (ordering) data.onOrder = { qty: +(((old && old.onOrder && old.onOrder.qty) || 0) + entered).toFixed(2), date: $('inv-ord-date').value || todayStr(), due: $('inv-ord-due').value || '', ref: $('inv-ord-ref').value.trim() };
+  else if (old && old.onOrder && !restock && !$('inv-order-wrap').classList.contains('hidden')) data.onOrder = Object.assign({}, old.onOrder, { date: $('inv-ord-date').value, due: $('inv-ord-due').value, ref: $('inv-ord-ref').value.trim() });
   const hist = (old && old.purchases ? old.purchases.slice() : []);
   const changed = old && (price !== old.price || currency !== old.currency || vendor !== (old.vendor || ''));
   if (!old || restock) hist.push({ date: todayStr(), vendor, price, currency, qty: entered, size: cont ? entered : undefined });
@@ -5002,6 +5112,22 @@ function saveInventory(e) {
   closeModal('modal-inventory'); commit();
   if (restock && changed) toast('Restocked. New price and vendor saved to the price history.');
 }
+function openRecv(id) {
+  const i = state.inventory.find(x => x.id === id); if (!i || !i.onOrder) return;
+  $('recv-id').value = id; $('recv-name').textContent = i.name; $('recv-qty').value = i.onOrder.qty; $('recv-of').textContent = `(ordered ${fmtQty(i.onOrder.qty)} ${i.unit})`; $('recv-loc').value = i.location || '';
+  $('recv-stock').innerHTML = `Stock: ${fmtQty(i.qty)} → <b class="text-emerald-300">${fmtQty(+(i.qty + i.onOrder.qty).toFixed(2))} ${esc(i.unit)}</b>`;
+  $('recv-qty').oninput = () => { const q = parseFloat($('recv-qty').value) || 0; $('recv-stock').innerHTML = `Stock: ${fmtQty(i.qty)} → <b class="text-emerald-300">${fmtQty(+(i.qty + q).toFixed(2))} ${esc(i.unit)}</b>`; };
+  locChips('recv-loc-chips', 'recv-loc'); openModal('modal-recv'); setTimeout(() => ($('recv-loc').value ? $('recv-qty') : $('recv-loc')).focus(), 80);
+}
+function saveRecv(e) {
+  e.preventDefault(); const i = state.inventory.find(x => x.id === $('recv-id').value); if (!i || !i.onOrder) { closeModal('modal-recv'); return; }
+  const q = parseFloat($('recv-qty').value); if (!(q > 0)) { toast('Enter how many arrived'); return; }
+  i.qty = +(i.qty + q).toFixed(2); const left = +(i.onOrder.qty - q).toFixed(2);
+  if (left > 0) i.onOrder = Object.assign({}, i.onOrder, { qty: left }); else delete i.onOrder;
+  const loc = $('recv-loc').value.trim(); if (loc) i.location = loc;
+  i.receivedDate = todayStr(); closeModal('modal-recv'); commit(); toast(loc ? `Received, stored at ${loc}` : 'Received. Add a storage location any time with Edit.');
+}
+function cancelOrder(id) { const i = state.inventory.find(x => x.id === id); if (i && i.onOrder && confirm(`Cancel the order for "${i.name}"? Your stock count is not changed.`)) { delete i.onOrder; commit(); } }
 function deleteInventory(id) {
   const i = state.inventory.find(x => x.id === id); if (!i) return;
   if (confirm(`Delete "${i.name}" completely?\n\nTip: parts that have run out stay in the "Out of stock" list as a re-order history, so you usually want to keep them. Deleting also removes that history. It goes to Recently deleted for 30 days.`)) { trashAdd('part', i.name, { part: i }); state.inventory = state.inventory.filter(x => x.id !== id); commit(); }
@@ -5083,6 +5209,7 @@ function renderReminders() {
           <strong class="text-amber-400 text-sm font-mono block">${st.targetDate ? fmtDate(st.targetDate) : 'No time interval'}</strong>${dayBadge(st)}</div>
       </div>
       ${predLine(st)}
+      ${inspHtml(r, st.vehicle)}
       ${remPartsHtml(r)}
       ${+r.expectedCost > 0 ? `<div class="text-[11px] text-amber-300">Expected cost about ${formatEur(r.expectedCost)}</div>` : ''}
       <div class="space-y-2">
@@ -5091,9 +5218,41 @@ function renderReminders() {
       </div>
       <button onclick="logFromReminder('${r.id}')" class="w-full bg-amber-600/20 hover:bg-amber-500 text-amber-300 hover:text-stone-900 border border-amber-500/30 text-xs py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="wrench" class="w-3.5 h-3.5"></i> Do this now (log the job)</button>
       <button onclick="planFromReminder('${r.id}')" class="w-full bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="list-checks" class="w-3.5 h-3.5"></i> Plan this job for later</button>
+      <button onclick="openInspect('${r.id}')" class="w-full bg-violet-500/15 hover:bg-violet-500/30 text-violet-200 border border-violet-500/30 text-xs py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="search" class="w-3.5 h-3.5"></i> Inspected (log what you found, no reset)</button>
       <button onclick="markReminderDone('${r.id}')" class="w-full bg-stone-700 hover:bg-stone-600 text-white text-xs py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i> Mark done now (reset at ${fmtKm(st.cur)} / today)</button>
     </div>`;
   }).join('');
+}
+const INSP_NEAR_MM = 1.5;
+function inspLevel(x) {
+  const vals = [x.a, x.b].filter(v => v != null && !isNaN(v)); if (!vals.length || x.min == null || isNaN(x.min)) return null;
+  const w = Math.min(...vals); return w <= x.min ? 'low' : w <= x.min + INSP_NEAR_MM ? 'near' : 'ok';
+}
+function inspHtml(r, v) {
+  const L = (r.inspections || []); if (!L.length) return ''; const x = L[L.length - 1], lv = inspLevel(x);
+  const tone = lv === 'low' ? 'border-rose-500/50 bg-rose-500/10 text-rose-200' : lv === 'near' ? 'border-amber-500/50 bg-amber-500/10 text-amber-200' : 'border-violet-500/30 bg-violet-500/10 text-violet-200';
+  const meas = [x.a, x.b].some(n => n != null) ? [x.a, x.b].filter(n => n != null).map(n => n + ' mm').join(' / ') + (x.min != null ? ` (min ${x.min} mm)` : '') : '';
+  const msg = lv === 'low' ? '⚠ At or below the minimum. Replace now.' : lv === 'near' ? '⚠ Getting close to the minimum, check again soon.' : lv === 'ok' ? '✓ Above the minimum.' : '';
+  const cur = v ? v.odometer : null, due = (x.recheckKm != null && cur != null && cur >= x.recheckKm) || (x.recheckDate && todayStr() >= x.recheckDate);
+  const re = x.recheckKm != null || x.recheckDate ? `Check again ${[x.recheckKm != null ? 'at ' + fmtKm(x.recheckKm) : '', x.recheckDate ? 'by ' + fmtDate(x.recheckDate) : ''].filter(Boolean).join(' or ')}` : '';
+  return `<div class="rounded-xl border p-3 text-[11px] space-y-1 ${tone}"><div class="font-bold">🔍 Inspected ${fmtDate(x.date)}${x.km != null ? ' at ' + fmtKm(x.km) : ''}${L.length > 1 ? ` <span class="font-normal opacity-70">(${L.length} inspections logged)</span>` : ''}</div>${meas ? `<div class="text-sm font-mono font-bold">${esc(meas)}</div>` : ''}${msg ? `<div class="font-semibold">${msg}</div>` : ''}${x.note ? `<div class="opacity-90">${esc(x.note)}</div>` : ''}${re ? `<div class="${due ? 'font-bold text-rose-300' : 'opacity-90'}">${due ? '⏰ Re-check due. ' : ''}${re}</div>` : ''}</div>`;
+}
+function openInspect(id) {
+  const r = state.reminders.find(x => x.id === id), v = r && state.vehicles.find(x => x.id === r.vehicleId); if (!r || !v) return;
+  $('insp-id').value = id; $('insp-name').textContent = `${r.title} • ${v.make} ${v.model}`;
+  ['insp-a', 'insp-b', 'insp-ra-km', 'insp-ra-mo', 'insp-note'].forEach(k => $(k).value = '');
+  $('insp-date').value = todayStr(); $('insp-km').value = v.odometer ?? ''; const last = (r.inspections || []).slice(-1)[0]; $('insp-min').value = last && last.min != null ? last.min : '';
+  openModal('modal-inspect');
+}
+function saveInspect(e) {
+  e.preventDefault(); const r = state.reminders.find(x => x.id === $('insp-id').value); if (!r) { closeModal('modal-inspect'); return; }
+  const num = k => { const t = $(k).value; return t === '' ? null : parseFloat(t); }, km = num('insp-km'), rk = num('insp-ra-km'), rm = num('insp-ra-mo');
+  const x = { date: $('insp-date').value || todayStr(), km, a: num('insp-a'), b: num('insp-b'), min: num('insp-min'), note: $('insp-note').value.trim() };
+  if (rk > 0) x.recheckKm = Math.round((km != null ? km : (state.vehicles.find(v => v.id === r.vehicleId) || {}).odometer || 0) + rk);
+  if (rm > 0) { const d = new Date(x.date + 'T12:00:00'); d.setMonth(d.getMonth() + Math.round(rm)); x.recheckDate = d.toISOString().slice(0, 10); }
+  Object.keys(x).forEach(k => (x[k] === null || x[k] === '' || (typeof x[k] === 'number' && isNaN(x[k]))) && delete x[k]);
+  r.inspections = (r.inspections || []).concat([x]).slice(-12); closeModal('modal-inspect'); commit();
+  const lv = inspLevel(x); toast(lv === 'low' ? 'Saved. At or below the minimum, replace it.' : lv === 'near' ? 'Saved. Getting close to the minimum.' : 'Inspection saved. Reminder dates unchanged.');
 }
 function markReminderDone(id) {
   const r = state.reminders.find(x => x.id === id); const v = r && state.vehicles.find(x => x.id === r.vehicleId); if (!r || !v) return;
@@ -7323,7 +7482,7 @@ function refreshPartBtn(row) {
   const inv = state.inventory.find(i => i.id === row.querySelector('.wo-part-select').value), b = row.querySelector('.wo-part-btn');
   if (!inv) { b.innerHTML = `<span class="text-amber-300 font-semibold">Choose a part...</span><i data-lucide="chevron-down" class="w-4 h-4 text-stone-400 shrink-0"></i>`; icons(); return; }
   const [t, c] = stockBadge(inv);
-  b.innerHTML = `<span class="min-w-0 truncate"><b class="text-white">${esc(inv.name)}</b><span class="block text-[10px] text-stone-400 truncate">${esc([inv.brand, inv.code].filter(Boolean).join(' • '))}</span></span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${c}">${esc(t)}</span>`;
+  b.innerHTML = `<span class="min-w-0 truncate"><b class="text-white">${esc(inv.name)}</b><span class="block text-[10px] text-stone-400 truncate">${esc([inv.brand, inv.code, (inv.location || '').trim() ? '📍 ' + inv.location : ''].filter(Boolean).join(' • '))}</span>${inv.onOrder && inv.qty <= 0 ? `<span class="block text-[10px] text-sky-300 truncate">🚚 On order${inv.onOrder.due ? ', due ' + esc(fmtDate(inv.onOrder.due)) : ''} - not in hand yet</span>` : ''}</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${c}">${esc(t)}</span>`;
 }
 function addWoPartAndPick() { addWoPartRow(); const rows = document.querySelectorAll('.wo-part-row'); openPartPicker(rows[rows.length - 1]); }
 let ppRow = null;
@@ -7335,7 +7494,7 @@ function openPartPicker(row, ctx = 'wo') {
 }
 function renderPartPicker() {
   const vid = ppVeh, toks = $('pp-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean), cur = ppRow && ppRow.querySelector('.wo-part-select').value;
-  const match = i => !toks.length || toks.every(t => [i.name, i.brand, i.code, i.vendor, i.batch].some(f => (f || '').toLowerCase().includes(t)));
+  const match = i => !toks.length || toks.every(t => [i.name, i.brand, i.code, i.vendor, i.batch, i.location].some(f => (f || '').toLowerCase().includes(t)));
   const byName = (a, b) => a.name.localeCompare(b.name);
   const mine = state.inventory.filter(i => (!ownedByVehicle(i) || i.vehicleId === vid) && match(i));
   const groups = [
@@ -7348,7 +7507,7 @@ function renderPartPicker() {
     const border = kind === 'r-out' ? '#f43f5e' : kind === 'r-other' ? '#78716c' : stockOf(i) === 'low' ? '#f59e0b' : '#10b981';
     const price = kind === 'r-out' ? 'last ' + formatCurrency(i.price, i.currency).replace(/ [A-Z]{3}$/, '') : formatCurrency(i.price, i.currency).replace(/ [A-Z]{3}$/, '') + (BULK_UNITS.includes(i.unit) ? ' /' + i.unit.replace(/s$/, '').replace('litre', 'L') : '');
     return `<button type="button" onclick="pickPart('${i.id}')" class="pp-row ${kind} ${i.id === cur ? 'pp-cur' : ''}" style="border-left-color:${border}">
-      <span class="min-w-0 text-left"><span class="block text-sm font-bold text-white leading-tight">${esc(i.name)} ${tag}</span><span class="block text-[11.5px] text-stone-400 mt-0.5">${esc([i.brand, i.code ? (i.brand ? '' : 'Part no. ') + i.code : ''].filter(Boolean).join(' • ')) || '&nbsp;'}</span></span>
+      <span class="min-w-0 text-left"><span class="block text-sm font-bold text-white leading-tight">${esc(i.name)} ${tag}</span><span class="block text-[11.5px] text-stone-400 mt-0.5">${esc([i.brand, i.code ? (i.brand ? '' : 'Part no. ') + i.code : ''].filter(Boolean).join(' • ')) || '&nbsp;'}</span>${(i.location || '').trim() || i.onOrder ? `<span class="block mt-1">${(i.location || '').trim() ? `<span class="loc-tag">📍 ${esc(i.location)}</span> ` : ''}${i.onOrder ? `<span class="ord-tag">🚚 On order${i.onOrder.due ? ' · due ' + esc(fmtDate(i.onOrder.due)) : ''}</span>` : ''}</span>` : ''}</span>
       <span class="text-right shrink-0"><span class="block text-[11px] font-bold px-2 py-0.5 rounded-md border ${c}">${esc(t)}</span><span class="block text-[11px] text-stone-400 mt-1">${esc(price)}</span></span></button>`;
   };
   $('pp-list').innerHTML = (groups.map(([label, tone, items, kind]) => items.length ? `<div class="flex items-center gap-2 mt-4 mb-2 px-0.5 text-[11px] font-bold uppercase tracking-wider ${tone}"><span class="w-2 h-2 rounded-full" style="background:currentColor"></span>${label}<span class="ml-auto normal-case font-semibold opacity-80">${items.length} item${items.length > 1 ? 's' : ''}</span></div>${items.map(i => row(i, kind)).join('')}` : '').join('') || `<p class="text-sm text-stone-400 py-6 text-center">${state.inventory.length ? 'No part matches that search.' : 'No inventory yet. Add parts in Inventory first.'}</p>`) + ((ppCtx === 'rem' || $('wo-status').value === 'Planning') ? `<button type="button" onclick="ppAddNew()" class="pp-row" style="border-left-color:#38bdf8;margin-top:1rem"><span class="text-sm font-bold text-sky-300 text-left">+ Not in my parts yet: add ${$('pp-search').value.trim() ? '"' + esc($('pp-search').value.trim()) + '" ' : ''}as new</span></button>` : '');
@@ -8053,7 +8212,13 @@ function renderShopping() {
 }
 function shopEditLoose(nid) { const n = shopList().find(x => x.id === nid); if (n) openNeedModal('tab', '', Object.assign({}, n)); }
 function shopDropLoose(nid) { const i = shopList().findIndex(x => x.id === nid); if (i >= 0) { shopList().splice(i, 1); commit(); } }
+function renderOrderNudge() {
+  const el = $('dash-order-nudge'); if (!el) return; const list = state.inventory.filter(i => i.onOrder), late = list.filter(i => i.onOrder.due && i.onOrder.due < todayStr()).length;
+  el.classList.toggle('hidden', !list.length); if (list.length) el.innerHTML = `<span class="text-lg shrink-0">🚚</span><span class="flex-1 text-sm text-stone-200"><b class="text-white">${list.length} part${list.length === 1 ? '' : 's'} on order</b>${late ? ` <span class="text-rose-300 font-semibold">• ${late} past due date</span>` : ''}</span><span class="text-xs text-sky-300 font-semibold">View</span>`;
+  el.classList.toggle('flex', !!list.length);
+}
 function renderShopNudge() {
+  renderOrderNudge();
   const el = $('dash-shop-nudge'); if (!el) return; const n = shopBadge();
   el.classList.toggle('hidden', !n); if (n) el.innerHTML = `<i data-lucide="list-checks" class="w-5 h-5 text-amber-400 shrink-0"></i><span class="flex-1 text-sm text-stone-200"><b class="text-white">${n} part${n === 1 ? '' : 's'} to buy</b> for upcoming jobs</span><span class="text-xs text-amber-300 font-semibold">Open the list</span>`;
 }
