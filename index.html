@@ -2095,9 +2095,9 @@
     .paper .ps .ps-chk thead { display: table-header-group; }
   }
 </style>
-<link rel="manifest" href="manifest.webmanifest?v=17">
-<link rel="icon" href="icon.svg?v=17" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=17">
+<link rel="manifest" href="manifest.webmanifest?v=18">
+<link rel="icon" href="icon.svg?v=18" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=18">
 </head>
 <body class="bg-stone-900 text-stone-100 min-h-screen font-sans flex flex-col antialiased">
 
@@ -2352,6 +2352,7 @@
         <div><label class="lbl">Registration / Plate</label><input type="text" id="veh-reg" placeholder="181-D-12345" class="inp"></div>
       </div>
       <div class="grid grid-cols-2 gap-4">
+        <div class="col-span-2"><label class="lbl">Distance unit for this car</label><select id="veh-unit" class="inp"><option value="km">Kilometres (km)</option><option value="mi">Miles (mi)</option></select><span class="text-[10px] text-stone-400">Everything for this car (odometer, reminders, jobs, fuel, tyres, reports) uses this unit. Readings are stored in km, so you can change it later without losing anything.</span></div>
         <div><label class="lbl">Current Odometer (<span class="u-d">km</span>) *</label><input type="number" id="veh-odometer" data-dist required min="0" placeholder="145000" class="inp"></div>
         <div><label class="lbl">VIN Code</label><input type="text" id="veh-vin" placeholder="WVWZZZ..." class="inp"></div>
       </div>
@@ -3060,8 +3061,7 @@
 
     <div class="space-y-3 bg-stone-900/60 p-4 rounded-xl border border-stone-700/60">
       <h4 class="text-sm font-bold text-white">Distance units</h4>
-      <select id="set-unit" onchange="setUnit(this.value)" class="inp"><option value="km">Kilometres</option><option value="mi">Miles</option></select>
-      <p class="text-xs text-stone-400">Everything is stored in km, so you can switch back and forth without losing accuracy. Fuel use always shows as L/100 km.</p>
+      <p class="text-xs text-stone-400">Kilometres or miles is now set for each car: open Cars, edit the car and pick its distance unit. Everything is stored in km, so you can switch a car back and forth without losing accuracy. Fuel use always shows as L/100 km.</p>
     </div>
 
     <div class="space-y-3 bg-stone-900/60 p-4 rounded-xl border border-stone-700/60">
@@ -4453,39 +4453,54 @@ const todayStr = () => nowLocalInput().slice(0, 10);
 const fmtNum = n => Number(n).toLocaleString('en-IE');
 /* distances are stored in km; the unit setting only changes what you see and type */
 const MI_PER_KM = 0.621371;
-const isMi = () => state.unit === 'mi';
-const unitName = () => isMi() ? 'mi' : 'km';
-const dk = km => isMi() ? km * MI_PER_KM : km;
-const kd = v => isMi() ? v / MI_PER_KM : v;
-const fmtKm = n => (n == null || isNaN(n)) ? 'N/A' : fmtNum(Math.round(dk(n))) + ' ' + unitName();
-function applyUnitLabels() { document.querySelectorAll('.u-d').forEach(e => e.textContent = unitName()); }
+/* distance unit is set per car (car.unit = 'km' | 'mi'); everything is stored in km. x = a car, a car id, or 'mi'/'km'. No x means km. */
+const isMi = x => x === 'mi' || (!!x && x !== 'km' && (typeof x === 'string' ? (state.vehicles.find(q => q.id === x) || {}).unit === 'mi' : x.unit === 'mi'));
+const unitName = x => isMi(x) ? 'mi' : 'km';
+const dk = (km, x) => isMi(x) ? km * MI_PER_KM : km;
+const kd = (v, x) => isMi(x) ? v / MI_PER_KM : v;
+const fmtKm = (n, x) => (n == null || isNaN(n)) ? 'N/A' : fmtNum(Math.round(dk(n, x))) + ' ' + unitName(x);
+/* a modal's distance fields follow the car chosen in that modal */
+const MODAL_VEH = { 'modal-odometer': () => $('odo-veh-id').value, 'modal-reminder': () => $('rem-vehicle-id').value, 'modal-workorder': () => $('wo-vehicle-id').value, 'modal-fuel': () => $('fuel-form-vehicle').value, 'modal-tyre': () => $('tyre-vehicle').value, 'modal-fit': () => $('fit-veh').value, 'modal-rotate': () => $('rot-veh').value, 'modal-tread': () => $('tread-veh') ? $('tread-veh').value : '', 'modal-inspect': () => (state.reminders.find(r => r.id === $('insp-id').value) || {}).vehicleId, 'modal-vehicle': () => $('veh-unit').value };
+const modalUnit = id => { const f = MODAL_VEH[id]; let x = ''; try { x = f ? f() : ''; } catch (e) { x = ''; } return isMi(x) ? 'mi' : 'km'; };
+function applyUnitLabels() { document.querySelectorAll('.modal').forEach(m => { const u = modalUnit(m.id); m.dataset.unit = u; m.querySelectorAll('.u-d').forEach(e => e.textContent = u); }); }
+function refreshModalUnit(m) {   // car changed inside an open modal: show the same distances in the new car's unit
+  const nu = modalUnit(m.id), ou = m.dataset.unit || 'km'; if (nu === ou) return;
+  m.querySelectorAll('input[data-dist]').forEach(i => {
+    if (i.dataset.km !== undefined && i.dataset.shown === i.value) { i.dataset.kmKeep = i.dataset.km; i.dataset.kmShown = i.value; }
+    delete i.dataset.km; delete i.dataset.shown; if (i.value === '') return; const shown = parseFloat(i.value); if (isNaN(shown)) return;
+    const exact = ou === 'mi' && i.dataset.kmKeep !== undefined && i.dataset.kmShown === i.value ? parseFloat(i.dataset.kmKeep) : null;
+    const km = exact != null ? exact : ou === 'mi' ? shown / MI_PER_KM : shown;
+    if (nu === 'mi') { i.dataset.km = km; i.value = Math.round(km * MI_PER_KM); i.dataset.shown = i.value; } else i.value = Math.round(km);
+  });
+  m.dataset.unit = nu; m.querySelectorAll('.u-d').forEach(e => e.textContent = nu);
+}
+document.addEventListener('change', e => { const m = e.target.closest && e.target.closest('.modal'); if (m && MODAL_VEH[m.id] && /(^|-)(veh|vehicle|unit)|vehicle/.test(e.target.id) && e.target.tagName === 'SELECT') refreshModalUnit(m); });
 function modalDistIn(id) {
-  const m = $(id); if (!m) return;
+  const m = $(id); if (!m) return; const mi = modalUnit(id) === 'mi'; m.dataset.unit = mi ? 'mi' : 'km'; m.querySelectorAll('.u-d').forEach(e => e.textContent = m.dataset.unit);
   m.querySelectorAll('input[data-dist]').forEach(i => {
     delete i.dataset.km; delete i.dataset.shown;
-    if (!isMi() || i.value === '') return;
+    if (!mi || i.value === '') return;
     const km = parseFloat(i.value); if (isNaN(km)) return;
-    i.dataset.km = km; i.value = Math.round(dk(km)); i.dataset.shown = i.value;
+    i.dataset.km = km; i.value = Math.round(dk(km, 'mi')); i.dataset.shown = i.value;
   });
 }
 function setKmInput(id, km) {      // for fields filled while the modal is already open
   const el = $(id);
   if (km === '' || km == null || isNaN(km)) { el.value = ''; return; }
   const modal = el.closest('.modal'), open = modal && !modal.classList.contains('hidden');
-  if (open && isMi()) { el.dataset.km = km; el.value = Math.round(dk(km)); el.dataset.shown = el.value; } else el.value = km;
+  if (open && modal && modalUnit(modal.id) === 'mi') { el.dataset.km = km; el.value = Math.round(dk(km, 'mi')); el.dataset.shown = el.value; } else el.value = km;
 }
 document.addEventListener('submit', e => {       // capture phase: hand the save functions km values
-  if (!isMi()) return;
+  const mod = e.target.closest && e.target.closest('.modal'); if (!mod || modalUnit(mod.id) !== 'mi') return;
   const conv = [];
   e.target.querySelectorAll('input[data-dist]').forEach(i => {
     if (i.value === '') return;
     const shown = parseFloat(i.value); if (isNaN(shown)) return;
-    const km = (i.dataset.shown !== undefined && i.value === i.dataset.shown && i.dataset.km !== undefined) ? parseFloat(i.dataset.km) : Math.round(kd(shown));
+    const km = (i.dataset.shown !== undefined && i.value === i.dataset.shown && i.dataset.km !== undefined) ? parseFloat(i.dataset.km) : Math.round(kd(shown, 'mi'));
     i.value = km; conv.push([i, km]);
   });
-  setTimeout(() => conv.forEach(([i, km]) => { const m = i.closest('.modal'); if (i.isConnected && m && !m.classList.contains('hidden')) { i.dataset.km = km; i.value = Math.round(dk(km)); i.dataset.shown = i.value; } }), 0);
+  setTimeout(() => conv.forEach(([i, km]) => { const m = i.closest('.modal'); if (i.isConnected && m && !m.classList.contains('hidden')) { i.dataset.km = km; i.value = Math.round(dk(km, 'mi')); i.dataset.shown = i.value; } }), 0);
 }, true);
-function setUnit(u) { state.unit = u === 'mi' ? 'mi' : 'km'; commit(); toast(state.unit === 'mi' ? 'Showing miles (fuel use stays in L/100 km)' : 'Showing kilometres'); }
 const fmtDate = d => d ? new Date(d).toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A';
 const fmtDateTime = s => s ? new Date(s).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' }) : 'N/A';
 const fmtHMS = sec => `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor(sec % 3600 / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -4648,7 +4663,9 @@ function commit() {
 function adoptState(s) {
   state = s;
   ['vehicles', 'inventory', 'checklists', 'reminders', 'workorders', 'expiries', 'fuel', 'tyres', 'rotations', 'trash', 'shopping'].forEach(k => state[k] = state[k] || []);
-  state.unit = state.unit === 'mi' ? 'mi' : 'km';
+  if (state.unit === 'mi') state.vehicles.forEach(v => { if (v.unit === undefined) v.unit = 'mi'; });   // before v18 the unit was app-wide
+  delete state.unit;
+  state.vehicles.forEach(v => { if (v.unit !== 'mi') v.unit = 'km'; });
   state.rates = Object.assign({ EUR: 1, GBP: 1.18, USD: 0.92, CAD: 0.67, AUD: 0.61 }, state.rates || {});
   // data saved by earlier versions: fill in the newer fields
   state.inventory.forEach(i => { if (i.vehicleId === undefined) i.vehicleId = ''; });
@@ -4759,7 +4776,7 @@ function predLine(st) {
   const pr = predictDue(st); if (!pr) return '';
   if (pr.needData) return `<p class="text-[11px] text-stone-500">Estimated date: not enough mileage readings yet. It needs two about a month apart.</p>`;
   const d = ms => fmtDate(new Date(ms)), DAY = 864e5, when = (pr.b - pr.a) / DAY <= 7 ? 'around ' + d((pr.a + pr.b) / 2) : d(pr.a) + ' to ' + d(pr.b);
-  return `<p class="text-[11px] text-stone-300"><span class="text-stone-500">Expected due:</span> <b class="text-amber-300">${when}</b> <span class="text-stone-500">(${pr.basis}; you drive about ${fmtNum(Math.round(dk(pr.week[0])))}${Math.round(dk(pr.week[0])) === Math.round(dk(pr.week[1])) ? '' : '-' + fmtNum(Math.round(dk(pr.week[1])))} ${unitName()} a week)</span></p>`;
+  return `<p class="text-[11px] text-stone-300"><span class="text-stone-500">Expected due:</span> <b class="text-amber-300">${when}</b> <span class="text-stone-500">(${pr.basis}; you drive about ${fmtNum(Math.round(dk(pr.week[0], st.vehicle)))}${Math.round(dk(pr.week[0], st.vehicle)) === Math.round(dk(pr.week[1], st.vehicle)) ? '' : '-' + fmtNum(Math.round(dk(pr.week[1], st.vehicle)))} ${unitName(st.vehicle)} a week)</span></p>`;
 }
 
 function getReminderStatus(r) {
@@ -4797,7 +4814,7 @@ function kmBadge(st) {
   if (st.remainingKm == null) return '';
   const bad = st.remainingKm <= 0, warn = !bad && st.remainingKm <= 1500;
   const cls = bad ? 'bg-rose-500/20 text-rose-300 border-rose-500/30' : warn ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
-  return `<span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md border ${cls}">${bad ? fmtNum(Math.round(dk(Math.abs(st.remainingKm)))) + ' ' + unitName() + ' OVERDUE' : fmtNum(Math.round(dk(st.remainingKm))) + ' ' + unitName() + ' left'}</span>`;
+  return `<span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md border ${cls}">${bad ? fmtNum(Math.round(dk(Math.abs(st.remainingKm), st.vehicle))) + ' ' + unitName(st.vehicle) + ' OVERDUE' : fmtNum(Math.round(dk(st.remainingKm, st.vehicle))) + ' ' + unitName(st.vehicle) + ' left'}</span>`;
 }
 function dayBadge(st) {
   if (st.daysRemaining == null) return '';
@@ -4825,9 +4842,9 @@ function renderDashboard() {
       <div class="min-w-0">
         <h4 class="font-bold text-white text-sm truncate">${esc(v.make)} ${esc(v.model)}</h4>
         <span class="text-xs text-stone-400 font-mono">${esc(v.reg || 'No Reg')}</span>
-        <div class="text-sm text-amber-400 font-bold mt-1">${fmtKm(v.odometer)}</div>
+        <div class="text-sm text-amber-400 font-bold mt-1">${fmtKm(v.odometer, v)}</div>
       </div>
-      <div class="flex gap-2"><input type="number" inputmode="numeric" min="0" id="qm-${v.id}" placeholder="New reading (${unitName()})" aria-label="New odometer reading" class="inp inp-sm flex-1 min-w-0" onkeydown="if(event.key==='Enter'){event.preventDefault();quickMileage('${v.id}')}">
+      <div class="flex gap-2"><input type="number" inputmode="numeric" min="0" id="qm-${v.id}" placeholder="New reading (${unitName(v)})" aria-label="New odometer reading" class="inp inp-sm flex-1 min-w-0" onkeydown="if(event.key==='Enter'){event.preventDefault();quickMileage('${v.id}')}">
         <button onclick="quickMileage('${v.id}')" class="btn btn-primary shrink-0" style="padding:.5rem .75rem;font-size:.75rem">Save</button></div>
     </div>`).join('') : `<p class="text-xs text-stone-500 italic col-span-full">No vehicles yet. Add one in the Vehicles tab.</p>`;
 
@@ -4845,7 +4862,7 @@ function dashAlerts() {
   sortedStatuses().filter(st => st.rank < 2).forEach(st => items.push({ rank: st.rank, key: st.dueDays, html: `
     <div onclick="switchTab('reminders')" class="bg-stone-900/60 p-3 rounded-lg border ${st.isOverdue ? 'border-rose-500/40' : 'border-stone-700/60'} cursor-pointer space-y-1.5">
       <div class="flex justify-between items-center gap-2">
-        <div class="min-w-0"><h4 class="font-semibold text-sm text-white truncate">${esc(st.reminder.title)}</h4><p class="text-[11px] text-stone-400">${esc(st.vehicle.make)} ${esc(st.vehicle.model)}${st.targetKm != null ? ' • Due at ' + fmtKm(st.targetKm) : ''}</p></div>
+        <div class="min-w-0"><h4 class="font-semibold text-sm text-white truncate">${esc(st.reminder.title)}</h4><p class="text-[11px] text-stone-400">${esc(st.vehicle.make)} ${esc(st.vehicle.model)}${st.targetKm != null ? ' • Due at ' + fmtKm(st.targetKm, st.vehicle) : ''}</p></div>
         <span class="px-2 py-0.5 text-[10px] font-bold rounded-md shrink-0 ${st.isOverdue ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'}">${st.isOverdue ? 'OVERDUE' : 'DUE SOON'}</span>
       </div>
       <div class="flex gap-1.5 flex-wrap">${kmBadge(st)}${dayBadge(st)}</div>
@@ -4896,7 +4913,7 @@ function renderVehicles() {
         </div>
         <div class="grid grid-cols-2 gap-3 mt-4 text-xs bg-stone-900/60 p-3 rounded-xl border border-stone-700/50">
           <div><span class="text-stone-400 block">Registration</span><strong class="text-white font-mono text-sm">${esc(v.reg || 'Not Set')}</strong></div>
-          <div><span class="text-stone-400 block">Odometer</span><strong class="text-amber-400 font-mono text-sm">${fmtKm(v.odometer)}</strong></div>
+          <div><span class="text-stone-400 block">Odometer</span><strong class="text-amber-400 font-mono text-sm">${fmtKm(v.odometer, v)}</strong></div>
           <div class="col-span-2 border-t border-stone-800 pt-2"><span class="text-stone-400 block">VIN</span><span class="text-stone-300 font-mono text-[11px] uppercase">${esc(v.vin || 'None provided')}</span></div>
           <div class="col-span-2 border-t border-stone-800 pt-2 flex justify-between items-center"><span class="text-stone-400">Total spent (completed jobs)</span><strong class="text-emerald-400 font-mono text-sm">${formatEur(vehicleSpend(v.id))}</strong></div>
         </div>
@@ -4922,6 +4939,7 @@ function openVehicleModal(id = null) {
   $('veh-soldprice').value = (v && v.soldPrice) || ''; $('veh-solddate').value = (v && v.soldDate) || '';
   $('veh-valuelog').textContent = v && (v.valueLog || []).length > 1 ? 'Earlier values: ' + v.valueLog.slice(0, -1).map(x => `${formatEur(x.value)} (${fmtDate(x.date)})`).join(', ') : '';
   document.querySelectorAll('#form-vehicle [data-spec]').forEach(el => { el.value = (v && v[el.dataset.spec]) || ''; });
+  $('veh-unit').value = v && v.unit === 'mi' ? 'mi' : 'km';
   openModal('modal-vehicle');
 }
 function saveVehicle(e) {
@@ -4929,6 +4947,7 @@ function saveVehicle(e) {
   const id = $('veh-id').value;
   const data = { id: id || uid('v'), make: $('veh-make').value.trim(), model: $('veh-model').value.trim(), year: parseInt($('veh-year').value) || '', reg: $('veh-reg').value.trim(), odometer: parseInt($('veh-odometer').value) || 0, vin: $('veh-vin').value.trim(), engine: $('veh-engine').value.trim(), colour: $('veh-colour').value.trim(), oilSpec: $('veh-oil').value.trim(), pressures: $('veh-pressures').value.trim(), torque: $('veh-torque').value.trim(), notes: $('veh-notes').value.trim(), photoFolder: urlOnly($('veh-photos').value) };
   document.querySelectorAll('#form-vehicle [data-spec]').forEach(el => { data[el.dataset.spec] = el.value.trim(); });
+  data.unit = $('veh-unit').value === 'mi' ? 'mi' : 'km';
   const i = state.vehicles.findIndex(v => v.id === id), prev = i >= 0 ? state.vehicles[i] : null;
   const num = el => { const n = parseFloat($(el).value); return n >= 0 ? n : ''; };
   data.ownedSince = $('veh-owned').value || ''; data.boughtOdo = parseInt($('veh-boughtodo').value) || ''; data.loggingSince = $('veh-logsince').value || '';
@@ -5204,7 +5223,7 @@ function renderReminders() {
       </div>
       <div class="grid grid-cols-2 gap-3 bg-stone-900/80 p-3 rounded-xl border border-stone-700/60 text-xs">
         <div class="space-y-1.5"><span class="text-stone-400 block text-[10px] uppercase font-semibold">Distance target</span>
-          <strong class="text-amber-400 text-sm font-mono block">${st.targetKm != null ? 'Due at ' + fmtKm(st.targetKm) : 'No distance interval'}</strong>${kmBadge(st)}</div>
+          <strong class="text-amber-400 text-sm font-mono block">${st.targetKm != null ? 'Due at ' + fmtKm(st.targetKm, st.vehicle) : 'No distance interval'}</strong>${kmBadge(st)}</div>
         <div class="space-y-1.5"><span class="text-stone-400 block text-[10px] uppercase font-semibold">Time target</span>
           <strong class="text-amber-400 text-sm font-mono block">${st.targetDate ? fmtDate(st.targetDate) : 'No time interval'}</strong>${dayBadge(st)}</div>
       </div>
@@ -5213,13 +5232,13 @@ function renderReminders() {
       ${remPartsHtml(r)}
       ${+r.expectedCost > 0 ? `<div class="text-[11px] text-amber-300">Expected cost about ${formatEur(r.expectedCost)}</div>` : ''}
       <div class="space-y-2">
-        ${st.remainingKm != null ? `<div><div class="flex justify-between text-[11px] text-stone-400 mb-1"><span>Distance • last ${fmtKm(r.lastKm)}</span><span>every ${fmtKm(r.intervalKm)}</span></div>${bar(st.kmPct, st.remainingKm <= 0, st.remainingKm <= 1500)}</div>` : ''}
+        ${st.remainingKm != null ? `<div><div class="flex justify-between text-[11px] text-stone-400 mb-1"><span>Distance • last ${fmtKm(r.lastKm, st.vehicle)}</span><span>every ${fmtKm(r.intervalKm, st.vehicle)}</span></div>${bar(st.kmPct, st.remainingKm <= 0, st.remainingKm <= 1500)}</div>` : ''}
         ${st.daysRemaining != null ? `<div><div class="flex justify-between text-[11px] text-stone-400 mb-1"><span>Time • last ${fmtDate(r.lastDate)}</span><span>every ${r.intervalMonths} mo</span></div>${bar(st.timePct, st.daysRemaining <= 0, st.daysRemaining <= 30)}</div>` : ''}
       </div>
       <button onclick="logFromReminder('${r.id}')" class="w-full bg-amber-600/20 hover:bg-amber-500 text-amber-300 hover:text-stone-900 border border-amber-500/30 text-xs py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="wrench" class="w-3.5 h-3.5"></i> Do this now (log the job)</button>
       <button onclick="planFromReminder('${r.id}')" class="w-full bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="list-checks" class="w-3.5 h-3.5"></i> Plan this job for later</button>
       <button onclick="openInspect('${r.id}')" class="w-full bg-violet-500/15 hover:bg-violet-500/30 text-violet-200 border border-violet-500/30 text-xs py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="search" class="w-3.5 h-3.5"></i> Inspected (log what you found, no reset)</button>
-      <button onclick="markReminderDone('${r.id}')" class="w-full bg-stone-700 hover:bg-stone-600 text-white text-xs py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i> Mark done now (reset at ${fmtKm(st.cur)} / today)</button>
+      <button onclick="markReminderDone('${r.id}')" class="w-full bg-stone-700 hover:bg-stone-600 text-white text-xs py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i> Mark done now (reset at ${fmtKm(st.cur, st.vehicle)} / today)</button>
     </div>`;
   }).join('');
 }
@@ -5234,8 +5253,8 @@ function inspHtml(r, v) {
   const meas = [x.a, x.b].some(n => n != null) ? [x.a, x.b].filter(n => n != null).map(n => n + ' mm').join(' / ') + (x.min != null ? ` (min ${x.min} mm)` : '') : '';
   const msg = lv === 'low' ? '⚠ At or below the minimum. Replace now.' : lv === 'near' ? '⚠ Getting close to the minimum, check again soon.' : lv === 'ok' ? '✓ Above the minimum.' : '';
   const cur = v ? v.odometer : null, due = (x.recheckKm != null && cur != null && cur >= x.recheckKm) || (x.recheckDate && todayStr() >= x.recheckDate);
-  const re = x.recheckKm != null || x.recheckDate ? `Check again ${[x.recheckKm != null ? 'at ' + fmtKm(x.recheckKm) : '', x.recheckDate ? 'by ' + fmtDate(x.recheckDate) : ''].filter(Boolean).join(' or ')}` : '';
-  return `<div class="rounded-xl border p-3 text-[11px] space-y-1 ${tone}"><div class="font-bold">🔍 Inspected ${fmtDate(x.date)}${x.km != null ? ' at ' + fmtKm(x.km) : ''}${L.length > 1 ? ` <span class="font-normal opacity-70">(${L.length} inspections logged)</span>` : ''}</div>${meas ? `<div class="text-sm font-mono font-bold">${esc(meas)}</div>` : ''}${msg ? `<div class="font-semibold">${msg}</div>` : ''}${x.note ? `<div class="opacity-90">${esc(x.note)}</div>` : ''}${re ? `<div class="${due ? 'font-bold text-rose-300' : 'opacity-90'}">${due ? '⏰ Re-check due. ' : ''}${re}</div>` : ''}</div>`;
+  const re = x.recheckKm != null || x.recheckDate ? `Check again ${[x.recheckKm != null ? 'at ' + fmtKm(x.recheckKm, v) : '', x.recheckDate ? 'by ' + fmtDate(x.recheckDate) : ''].filter(Boolean).join(' or ')}` : '';
+  return `<div class="rounded-xl border p-3 text-[11px] space-y-1 ${tone}"><div class="font-bold">🔍 Inspected ${fmtDate(x.date)}${x.km != null ? ' at ' + fmtKm(x.km, v) : ''}${L.length > 1 ? ` <span class="font-normal opacity-70">(${L.length} inspections logged)</span>` : ''}</div>${meas ? `<div class="text-sm font-mono font-bold">${esc(meas)}</div>` : ''}${msg ? `<div class="font-semibold">${msg}</div>` : ''}${x.note ? `<div class="opacity-90">${esc(x.note)}</div>` : ''}${re ? `<div class="${due ? 'font-bold text-rose-300' : 'opacity-90'}">${due ? '⏰ Re-check due. ' : ''}${re}</div>` : ''}</div>`;
 }
 function openInspect(id) {
   const r = state.reminders.find(x => x.id === id), v = r && state.vehicles.find(x => x.id === r.vehicleId); if (!r || !v) return;
@@ -5256,7 +5275,7 @@ function saveInspect(e) {
 }
 function markReminderDone(id) {
   const r = state.reminders.find(x => x.id === id); const v = r && state.vehicles.find(x => x.id === r.vehicleId); if (!r || !v) return;
-  if (!confirm(`Reset "${r.title}" to ${fmtKm(v.odometer)} and today?`)) return;
+  if (!confirm(`Reset "${r.title}" to ${fmtKm(v.odometer, v)} and today?`)) return;
   r.lastKm = v.odometer; r.lastDate = todayStr(); commit(); toast('Reminder reset');
 }
 function openReminderModal(id = null) {
@@ -5392,7 +5411,7 @@ function renderWoResetList(checked = []) {
   $('wo-reminders-reset-container').innerHTML = rems.length ? rems.map(r => `
     <label class="flex items-center gap-2 bg-stone-900 border border-stone-700/80 p-2.5 rounded-lg cursor-pointer">
       <input type="checkbox" value="${r.id}" ${checked.includes(r.id) ? 'checked' : ''} class="wo-reset-rem-cb w-4 h-4 accent-amber-600">
-      <span class="text-xs text-stone-200 font-medium">${esc(r.title)}<span class="block text-[10px] text-stone-400 font-normal">every ${[r.intervalKm ? fmtKm(r.intervalKm) : '', r.intervalMonths ? r.intervalMonths + ' mo' : ''].filter(Boolean).join(' / ')}</span></span>
+      <span class="text-xs text-stone-200 font-medium">${esc(r.title)}<span class="block text-[10px] text-stone-400 font-normal">every ${[r.intervalKm ? fmtKm(r.intervalKm, r.vehicleId) : '', r.intervalMonths ? r.intervalMonths + ' mo' : ''].filter(Boolean).join(' / ')}</span></span>
     </label>`).join('') : `<span class="text-xs text-stone-500 italic col-span-2">No service reminders for this vehicle yet.</span>`;
 }
 function importChecklistToWO() {
@@ -5544,7 +5563,7 @@ function renderViewer() {
     </div>
     <div class="grid grid-cols-2 gap-3 text-sm">
       <div><div class="text-xs text-stone-500 uppercase font-semibold">Vehicle</div><div class="font-bold">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}</div><div>${esc(v.reg || '')}${v.vin ? ' • VIN ' + esc(v.vin) : ''}</div></div>
-      <div><div class="text-xs text-stone-500 uppercase font-semibold">Job</div><div class="font-bold">${esc(wo.jobTitle)}</div><div>Status: ${esc(wo.status)}${wo.odometer ? ' • ' + fmtKm(wo.odometer) : ''}</div><div>Done by: ${doneBy}</div></div>
+      <div><div class="text-xs text-stone-500 uppercase font-semibold">Job</div><div class="font-bold">${esc(wo.jobTitle)}</div><div>Status: ${esc(wo.status)}${wo.odometer ? ' • ' + fmtKm(wo.odometer, wo.vehicleId) : ''}</div><div>Done by: ${doneBy}</div></div>
     </div>`;
 
   const partsTable = parts.length ? `
@@ -5703,7 +5722,7 @@ function fuelChartHtml(s) {
   const top = Math.max(...pts.map(p => p.lp100), s.avg), max = Math.max(4, Math.ceil(top * 1.15 / 2) * 2), pct = v => v / max * 100;
   const grid = [0, max / 2, max].map(t => `<div class="absolute left-0 right-0" style="bottom:${pct(t)}%;border-top:1px solid #44403c"><span class="absolute text-[10px] text-stone-400 text-right" style="left:-32px;width:26px;transform:translateY(-50%)">${t}</span></div>`).join('');
   const cols = pts.map((p, i) => `
-    <div class="viz-col relative flex-1 h-full flex items-end justify-center" tabindex="0" role="img" aria-label="${p.lp100.toFixed(1)} litres per 100 kilometres on ${esc(fmtDate(p.date))}" data-tip-v="${p.lp100.toFixed(1)} L/100 km" data-tip-l="${esc(fmtDate(p.date))} • ${fmtKm(p.km)}">
+    <div class="viz-col relative flex-1 h-full flex items-end justify-center" tabindex="0" role="img" aria-label="${p.lp100.toFixed(1)} litres per 100 kilometres on ${esc(fmtDate(p.date))}" data-tip-v="${p.lp100.toFixed(1)} L/100 km" data-tip-l="${esc(fmtDate(p.date))} • ${fmtKm(p.km, v)}">
       <div class="viz-bar" style="height:${pct(p.lp100)}%;width:70%;max-width:24px;background:#f59e0b;border-radius:4px 4px 0 0"></div>
       ${i === pts.length - 1 ? `<span class="absolute left-1/2 text-[11px] font-semibold text-stone-100 whitespace-nowrap" style="bottom:calc(${pct(p.lp100)}% + 3px);transform:translateX(-50%)">${p.lp100.toFixed(1)}</span>` : ''}
     </div>`).join('');
@@ -5742,10 +5761,10 @@ function renderFuel() {
       ${s.es.slice().reverse().map(e => { const c = s.calc[e.id]; return `
       <div class="bg-stone-800 border border-stone-700 rounded-xl p-4 flex items-start justify-between gap-3">
         <div class="min-w-0 space-y-1">
-          <p class="text-[11px] text-stone-400">${fmtDate(e.date)} • ${fmtKm(e.odometer)}${e.station ? ' • ' + esc(e.station) : ''}${e.full ? '' : ' • part fill'}</p>
+          <p class="text-[11px] text-stone-400">${fmtDate(e.date)} • ${fmtKm(e.odometer, v)}${e.station ? ' • ' + esc(e.station) : ''}${e.full ? '' : ' • part fill'}</p>
           ${(e.fuelType || e.additive) ? `<p class="flex flex-wrap gap-1.5">${e.fuelType ? `<span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded border bg-stone-700/50 text-stone-200 border-stone-600">${esc(e.fuelType)}</span>` : ''}${e.additive ? `<span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded border bg-amber-500/15 text-amber-300 border-amber-500/30">+ ${esc(e.additiveName || 'Additive')}</span>` : ''}</p>` : ''}
           <p class="text-sm text-white font-semibold">${e.litres.toFixed(1)} L <span class="text-stone-400 font-normal">at ${fuelPplText(e)}</span> • ${fuelTotalText(e)}</p>
-          <p class="text-xs text-stone-400">${c ? `<span class="text-amber-300 font-semibold">${c.lp100.toFixed(1)} L/100 km</span> over ${fmtKm(c.km)}` : e.full ? 'First full tank (nothing earlier to compare with)' : 'Counted in the next full tank'}</p>
+          <p class="text-xs text-stone-400">${c ? `<span class="text-amber-300 font-semibold">${c.lp100.toFixed(1)} L/100 km</span> over ${fmtKm(c.km, v)}` : e.full ? 'First full tank (nothing earlier to compare with)' : 'Counted in the next full tank'}</p>
         </div>
         <div class="shrink-0">${iconBtn(`openFuelModal('${e.id}')`, 'edit-2', 'Edit')}</div>
       </div>`; }).join('')}
@@ -5853,7 +5872,7 @@ function tyreWear(t) {
   const a = log[0], b = log[log.length - 1], dkm = b.odo - a.odo, dmm = a.mm - b.mm;
   if (!(dkm >= 1000) || !(dmm > 0)) return null;
   const perKm = dmm / dkm, vehOdo = state.vehicles.find(v => v.id === t.vehicleId)?.odometer ?? b.odo;
-  return { per1000: perKm * 1000 / (isMi() ? MI_PER_KM : 1), kmLeft: Math.max(0, (b.mm - 3) / perKm - Math.max(0, vehOdo - b.odo)) };
+  return { per1000: perKm * 1000 / (isMi(t.vehicleId) ? MI_PER_KM : 1), kmLeft: Math.max(0, (b.mm - 3) / perKm - Math.max(0, vehOdo - b.odo)) };
 }
 function renderTyres() {
   const sel = $('tyre-vehicle-sel'); if (!sel) return;
@@ -5873,9 +5892,9 @@ function renderTyres() {
         <div><p class="text-3xl font-bold font-mono ${ti.txt}">${l ? l.mm.toFixed(1) : '—'}<span class="text-sm text-stone-400"> mm</span></p><p class="text-[10px] text-stone-400">${l ? 'measured ' + fmtDate(l.date) : 'not measured'}</p></div>
         <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${ti.badge}">${esc(ti.label.toUpperCase())}</span>
       </div>
-      <p class="text-xs text-stone-400">${fmtKm(Math.max(0, v.odometer - (t.fittedOdo || 0)))} on this tyre${age != null ? ` • ${age.toFixed(1)} yrs old` : ''}${age != null && age >= 6 ? ' <span class="text-amber-400 font-semibold">(check its age)</span>' : ''}</p>
-      ${w ? `<p class="text-xs text-stone-300">Wears about ${w.per1000.toFixed(2)} mm per 1,000 ${unitName()}${w.kmLeft > 0 ? ` • roughly ${fmtNum(Math.round(dk(w.kmLeft) / 100) * 100)} ${unitName()} until 3 mm` : ' • already at 3 mm'}</p>` : ''}
-      ${(t.moves || []).length ? `<p class="text-[11px] text-stone-400">Distance per wheel: ${Object.entries(tyrePosKm(t, v.odometer)).filter(e => e[1] > 0).map(e => esc(posLabel(e[0])) + ' ' + esc(fmtKm(e[1]))).join(' \u2022 ')}</p>` : ''}
+      <p class="text-xs text-stone-400">${fmtKm(Math.max(0, v.odometer - (t.fittedOdo || 0)), v)} on this tyre${age != null ? ` • ${age.toFixed(1)} yrs old` : ''}${age != null && age >= 6 ? ' <span class="text-amber-400 font-semibold">(check its age)</span>' : ''}</p>
+      ${w ? `<p class="text-xs text-stone-300">Wears about ${w.per1000.toFixed(2)} mm per 1,000 ${unitName(v)}${w.kmLeft > 0 ? ` • roughly ${fmtNum(Math.round(dk(w.kmLeft, v) / 100) * 100)} ${unitName(v)} until 3 mm` : ' • already at 3 mm'}</p>` : ''}
+      ${(t.moves || []).length ? `<p class="text-[11px] text-stone-400">Distance per wheel: ${Object.entries(tyrePosKm(t, v.odometer)).filter(e => e[1] > 0).map(e => esc(posLabel(e[0])) + ' ' + esc(fmtKm(e[1], v))).join(' \u2022 ')}</p>` : ''}
       <div class="flex gap-2"><button onclick="openTyreModal(null,'${pos}')" class="flex-1 bg-stone-700 hover:bg-stone-600 text-white text-xs py-2.5 rounded-lg font-medium">Replace</button>${iconBtn(`openTyreModal('${t.id}')`, 'edit-2', 'Edit')}${iconBtn(`removeTyre('${t.id}')`, 'trash-2', 'Take off', 'hover:text-rose-400')}</div>
     </div>`;
   };
@@ -5892,7 +5911,7 @@ function renderTyres() {
       ${removed.length ? removed.map(t => { const l = latestTread(t); return `
       <div class="bg-stone-800 border border-stone-700 rounded-xl p-4 flex items-start justify-between gap-3">
         <div class="min-w-0 space-y-1"><p class="text-sm font-semibold text-white">${esc(posLabel(t.position))}: ${esc(t.brand)} ${esc(t.model)} <span class="text-stone-400 font-normal font-mono text-xs">${esc(t.size || '')}</span></p>
-          <p class="text-xs text-stone-400">${fmtDate(t.fittedDate)} to ${fmtDate(t.removedDate)} • ${fmtKm(Math.max(0, (t.removedOdo ?? t.fittedOdo) - t.fittedOdo))}${l ? ' • last tread ' + l.mm.toFixed(1) + ' mm' : ''}${t.cost ? ' • ' + formatEur(t.cost) : ''}${t.blowout ? ' • <span class="text-rose-300">blowout / puncture</span>' : ''}</p></div>
+          <p class="text-xs text-stone-400">${fmtDate(t.fittedDate)} to ${fmtDate(t.removedDate)} • ${fmtKm(Math.max(0, (t.removedOdo ?? t.fittedOdo) - t.fittedOdo), v)}${l ? ' • last tread ' + l.mm.toFixed(1) + ' mm' : ''}${t.cost ? ' • ' + formatEur(t.cost) : ''}${t.blowout ? ' • <span class="text-rose-300">blowout / puncture</span>' : ''}</p></div>
         <div class="shrink-0 flex gap-1">${iconBtn(`refitTyre('${t.id}')`, 'rotate-ccw', 'Put back on')}${iconBtn(`openTyreModal('${t.id}')`, 'edit-2', 'Edit')}${iconBtn(`deleteTyre('${t.id}')`, 'trash-2', 'Delete', 'hover:text-rose-400')}</div>
       </div>`; }).join('') : `<p class="text-sm text-stone-500 italic">Nothing here yet. Replaced tyres are kept as a record.</p>`}
     </div>`;
@@ -6034,7 +6053,7 @@ function renderHistory() {
       <span class="absolute -left-[7px] top-2 w-3 h-3 rounded-full ${pro ? 'bg-violet-400' : 'bg-amber-400'} border-2 border-stone-900"></span>
       <div id="hist-job-${w.id}" onclick="viewWorkOrder('${w.id}')" class="bg-stone-800 border border-stone-700 hover:border-stone-500 rounded-xl p-4 cursor-pointer space-y-2">
         <div class="flex justify-between items-start gap-3">
-          <div class="min-w-0"><p class="text-[11px] text-stone-400">${fmtDate(w.datetime)}${w.odometer ? ' • ' + fmtKm(w.odometer) : ''}</p><h4 class="font-bold text-white text-sm">${esc(w.jobTitle)}${ownTag(w.datetime)}</h4></div>
+          <div class="min-w-0"><p class="text-[11px] text-stone-400">${fmtDate(w.datetime)}${w.odometer ? ' • ' + fmtKm(w.odometer, w.vehicleId) : ''}</p><h4 class="font-bold text-white text-sm">${esc(w.jobTitle)}${ownTag(w.datetime)}</h4></div>
           <strong class="text-emerald-400 font-mono text-sm shrink-0">${formatEur(c.total)}</strong>
         </div>
         <div class="flex flex-wrap gap-x-2 gap-y-1 items-center">
@@ -6050,7 +6069,7 @@ function renderHistory() {
   body.innerHTML = `
     <div class="bg-stone-800 border border-stone-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
       <div><h3 class="text-lg font-bold text-white">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}</h3>
-        <p class="text-xs text-stone-400">${esc(v.reg || 'No Reg')}${v.vin ? ' • VIN ' + esc(v.vin) : ''} • now ${fmtKm(v.odometer)}</p></div>
+        <p class="text-xs text-stone-400">${esc(v.reg || 'No Reg')}${v.vin ? ' • VIN ' + esc(v.vin) : ''} • now ${fmtKm(v.odometer, v)}</p></div>
       <p class="text-xs text-stone-400">${jobs.length} completed job${jobs.length === 1 ? '' : 's'}${open ? ` • ${open} still in progress (not counted)` : ''}</p>
     </div>
     <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -6076,7 +6095,7 @@ function buildHistoryReport(vehId, withCosts, withPhotos = false) {
   const jobs = historyJobs(vehId, 'asc'), t = historyTotals(jobs);
   const rows = jobs.map(w => {
     const c = woCosts(w), pro = isPro(w), parts = (w.parts || []).map(p => `${esc(p.name)} ×${p.qty}`).join(', ');
-    return `<tr><td style="white-space:nowrap">${fmtDate(w.datetime)}</td><td style="white-space:nowrap">${w.odometer ? fmtKm(w.odometer) : ''}</td>
+    return `<tr><td style="white-space:nowrap">${fmtDate(w.datetime)}</td><td style="white-space:nowrap">${w.odometer ? fmtKm(w.odometer, vehId) : ''}</td>
       <td><b>${esc(w.jobTitle)}</b>${parts ? `<div style="font-size:.72rem;color:#475569">Parts: ${parts}</div>` : ''}${w.comments ? `<div style="font-size:.72rem;color:#475569">${linkify(w.comments)}</div>` : ''}${(w.photoLinks || []).length ? `<div style="font-size:.72rem;color:#475569">Photos: ${w.photoLinks.map(u => linkify(u)).join(' ')}</div>` : ''}</td>
       <td>${pro ? 'Garage' + (w.provider ? ': ' + esc(w.provider) : '') : 'DIY'}</td>${withCosts ? `<td style="text-align:right;white-space:nowrap">${formatEur(c.total)}</td>` : ''}</tr>`;
   }).join('');
@@ -6086,7 +6105,7 @@ function buildHistoryReport(vehId, withCosts, withPhotos = false) {
   const specBlock = specRows.length ? `<div><h3 class="font-bold mb-2">Vehicle details</h3><table><tbody>${specRows.map(r => `<tr><th style="width:30%;text-align:left">${r[0]}</th><td style="white-space:pre-line">${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>` : '';
   const nctBlock = nctRows.length ? `<div><h3 class="font-bold mb-2">Roadworthiness tests (NCT / MOT)</h3><table><thead><tr><th>Done</th><th>Valid until</th><th>Result / note</th>${withCosts ? '<th style="text-align:right">Cost</th>' : ''}</tr></thead><tbody>${nctRows.map(l => `<tr><td>${fmtDate(l.doneOn)}</td><td>${fmtDate(l.dueTo)}</td><td>${esc([l.result === 'Advisory' ? 'Pass with advisories' : l.result, l.note].filter(Boolean).join(' - '))}</td>${withCosts ? `<td style="text-align:right">${l.cost ? formatEur(l.cost) : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>` : '';
   const fitted = TYRE_POS.map(p => fittedTyre(vehId, p[0])).filter(Boolean);
-  const tyreBlock = fitted.length ? `<div><h3 class="font-bold mb-2">Tyres fitted</h3><table><thead><tr><th>Wheel</th><th>Tyre</th><th>Fitted</th><th>Tread</th></tr></thead><tbody>${fitted.map(t => { const l = latestTread(t); return `<tr><td>${esc(posLabel(t.position))}</td><td>${esc(t.brand)} ${esc(t.model)} ${esc(t.size || '')}</td><td>${fmtDate(t.fittedDate)}${t.fittedOdo ? ' at ' + fmtKm(t.fittedOdo) : ''}</td><td>${l ? l.mm.toFixed(1) + ' mm (' + fmtDate(l.date) + ')' : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '';
+  const tyreBlock = fitted.length ? `<div><h3 class="font-bold mb-2">Tyres fitted</h3><table><thead><tr><th>Wheel</th><th>Tyre</th><th>Fitted</th><th>Tread</th></tr></thead><tbody>${fitted.map(t => { const l = latestTread(t); return `<tr><td>${esc(posLabel(t.position))}</td><td>${esc(t.brand)} ${esc(t.model)} ${esc(t.size || '')}</td><td>${fmtDate(t.fittedDate)}${t.fittedOdo ? ' at ' + fmtKm(t.fittedOdo, vehId) : ''}</td><td>${l ? l.mm.toFixed(1) + ' mm (' + fmtDate(l.date) + ')' : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '';
   const photoBlock = withPhotos ? jobs.filter(w => (w.photos || []).length).map(w => `<div style="break-inside:avoid"><div style="font-size:.8rem;font-weight:700;margin-bottom:.25rem">${fmtDate(w.datetime)} - ${esc(w.jobTitle)}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${w.photos.slice(0, 6).map(p => `<img src="${p}" style="width:32%;border:1px solid #cbd5e1;border-radius:4px">`).join('')}</div></div>`).join('') : '';
   const range = jobs.length ? `${fmtDate(jobs[0].datetime)} to ${fmtDate(jobs[jobs.length - 1].datetime)}` : '';
   return `
@@ -6096,7 +6115,7 @@ function buildHistoryReport(vehId, withCosts, withPhotos = false) {
     </div>
     <div class="grid grid-cols-2 gap-3 text-sm">
       <div><div class="text-xs text-stone-500 uppercase font-semibold">Vehicle</div><div class="font-bold">${esc(v.make)} ${esc(v.model)}</div><div>${esc(v.reg || '')}</div>${v.vin ? `<div>VIN ${esc(v.vin)}</div>` : ''}</div>
-      <div><div class="text-xs text-stone-500 uppercase font-semibold">Record</div><div class="font-bold">${jobs.length} job${jobs.length === 1 ? '' : 's'} recorded</div><div>${t.diy} done by owner, ${t.pro} by a garage</div>${range ? `<div>${range}</div>` : ''}<div>Odometer now: ${fmtKm(v.odometer)}</div></div>
+      <div><div class="text-xs text-stone-500 uppercase font-semibold">Record</div><div class="font-bold">${jobs.length} job${jobs.length === 1 ? '' : 's'} recorded</div><div>${t.diy} done by owner, ${t.pro} by a garage</div>${range ? `<div>${range}</div>` : ''}<div>Odometer now: ${fmtKm(v.odometer, v)}</div></div>
     </div>
     ${withCosts && jobs.length ? `<div class="text-sm border border-stone-300 rounded p-2"><b>Total spent:</b> ${formatEur(t.total)} &nbsp;•&nbsp; parts ${formatEur(t.parts)} &nbsp;•&nbsp; garage invoices ${formatEur(t.garage)} &nbsp;•&nbsp; other ${formatEur(t.other)}</div>` : ''}
     ${jobs.length ? `<table><thead><tr><th>Date</th><th>Odometer</th><th>Work carried out</th><th>Done by</th>${withCosts ? '<th style="text-align:right">Cost</th>' : ''}</tr></thead><tbody>${rows}</tbody></table>` : '<p class="text-sm text-stone-500 italic">No completed jobs recorded.</p>'}
@@ -6174,7 +6193,6 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigat
 function openSettingsModal() {
   $('set-client-id').value = settings.clientId || GOOGLE_CLIENT_ID || '';
   ['GBP', 'USD', 'CAD', 'AUD'].forEach(c => $('rate-' + c).value = state.rates[c]);
-  $('set-unit').value = state.unit || 'km';
   updateDriveStatusLine(); updateDataSizeLine();
   $('backup-line').textContent = state.backupAt ? 'Last automatic backup: ' + fmtDateTime(state.backupAt) + '. A dated copy is saved to your Drive about once a week and the newest 8 are kept.' : 'A dated backup copy is saved to your Drive about once a week (the newest 8 are kept).';
   openModal('modal-settings');
@@ -6352,7 +6370,7 @@ function hashStr(s) {   // cyrb53, only used to notice that a report needs regen
 }
 
 function reportModel(v) {
-  const o = shareOf(v), U = unitName(), km = n => fmtNum(Math.round(dk(n)));
+  const o = shareOf(v), U = unitName(v), km = n => fmtNum(Math.round(dk(n, v)));
   const jobs = state.workorders.filter(w => w.vehicleId === v.id && w.status === 'Completed').sort((a, b) => (a.datetime || '').localeCompare(b.datetime || ''));
   const entries = jobs.map(w => {
     const items = (w.parts || []).map(p => {
@@ -6825,14 +6843,14 @@ const vehOptionsLive = (keepId = '') => state.vehicles.filter(v => !v.archived |
 function odoWarn(veh, km, lowerToo = true) {
   if (!veh || !(km > 0)) return '';
   const cur = veh.odometer || 0;
-  if (lowerToo && km < cur) return `That is lower than the current reading (${fmtKm(cur)}). Save anyway?`;
-  if (cur > 0 && km - cur > 5000) return `That is ${fmtKm(km - cur)} more than the current reading (${fmtKm(cur)}). Could it be a typo? Save anyway?`;
+  if (lowerToo && km < cur) return `That is lower than the current reading (${fmtKm(cur, veh)}). Save anyway?`;
+  if (cur > 0 && km - cur > 5000) return `That is ${fmtKm(km - cur, veh)} more than the current reading (${fmtKm(cur, veh)}). Could it be a typo? Save anyway?`;
   return '';
 }
 function quickMileage(id) {
   const v = state.vehicles.find(x => x.id === id), el = $('qm-' + id); if (!v || !el) return;
   const raw = parseFloat(el.value); if (isNaN(raw)) { toast('Type the odometer reading first'); return; }
-  const km = Math.round(kd(raw)), w = odoWarn(v, km);
+  const km = Math.round(kd(raw, v)), w = odoWarn(v, km);
   if (w && !confirm(w)) return;
   v.odometer = km; logOdo(v, km); commit(); toast('Odometer updated, countdowns recalculated');
 }
@@ -6849,7 +6867,7 @@ function archivedVehiclesHtml() {
   return `<details class="col-span-full bg-stone-800/60 border border-stone-700 rounded-2xl p-4"><summary class="cursor-pointer text-sm font-semibold text-stone-200 py-1">Sold cars (${arch.length})</summary>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">${arch.map(v => `
       <div class="bg-stone-900/70 border border-stone-700 rounded-xl p-4 space-y-3">
-        <div><h4 class="font-bold text-white">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}</h4><p class="text-xs text-stone-400">${esc(v.reg || 'No Reg')} • ${fmtKm(v.odometer)}${v.archivedOn ? ' • sold ' + esc(fmtDate(v.archivedOn)) : ''}</p></div>
+        <div><h4 class="font-bold text-white">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}</h4><p class="text-xs text-stone-400">${esc(v.reg || 'No Reg')} • ${fmtKm(v.odometer, v)}${v.archivedOn ? ' • sold ' + esc(fmtDate(v.archivedOn)) : ''}</p></div>
         <div class="flex flex-wrap gap-2">
           <button onclick="openHistory('${v.id}')" class="btn btn-secondary" style="padding:.4rem .7rem;font-size:.75rem"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> History</button>
           <button onclick="openShareModal('${v.id}')" class="btn btn-secondary" style="padding:.4rem .7rem;font-size:.75rem"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i> QR report</button>
@@ -6891,7 +6909,7 @@ function renderWorkOrders() {
         </div>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-stone-900/60 p-3 rounded-xl border border-stone-700/50">
-        <div><span class="text-stone-400 block">Odometer</span><strong class="text-amber-400 font-mono">${fmtKm(wo.odometer)}</strong></div>
+        <div><span class="text-stone-400 block">Odometer</span><strong class="text-amber-400 font-mono">${fmtKm(wo.odometer, wo.vehicleId)}</strong></div>
         <div>${pro ? `<span class="text-stone-400 block">Garage</span><strong class="text-violet-300">${esc(wo.provider || 'Professional')}</strong>` : `<span class="text-stone-400 block">Labor time</span><strong class="text-amber-400 font-mono">${fmtLabor(wo.laborSeconds)}</strong>`}</div>
         <div><span class="text-stone-400 block">Parts used</span><strong class="text-white">${(wo.parts || []).length} items</strong></div>
         <div><span class="text-stone-400 block">Total cost</span><strong class="text-emerald-400 font-mono text-sm">${formatEur(c.total)}</strong>
@@ -6969,8 +6987,8 @@ function lastDoneHtml(toks) {
     return `<button onclick="closeModal('modal-search');viewWorkOrder('${w.id}')" class="w-full text-left rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 space-y-0.5">
       <span class="block text-[10px] uppercase font-bold tracking-wider text-amber-300">Last done • ${esc(v ? v.make + ' ' + v.model : 'Unknown car')}</span>
       <span class="block text-sm text-white font-semibold">${esc(w.jobTitle)}</span>
-      <span class="block text-xs text-stone-200">${esc(fmtDate(w.datetime))} (${ago})${w.odometer ? ' at ' + esc(fmtKm(w.odometer)) : ''}</span>
-      <span class="block text-xs text-stone-300">${since != null ? esc(fmtKm(since)) + ' driven since' : ''}${since != null && n[w.vehicleId] > 1 ? ' • ' : ''}${n[w.vehicleId] > 1 ? 'done ' + n[w.vehicleId] + ' times in total' : ''}</span></button>`;
+      <span class="block text-xs text-stone-200">${esc(fmtDate(w.datetime))} (${ago})${w.odometer ? ' at ' + esc(fmtKm(w.odometer, w.vehicleId)) : ''}</span>
+      <span class="block text-xs text-stone-300">${since != null ? esc(fmtKm(since, w.vehicleId)) + ' driven since' : ''}${since != null && n[w.vehicleId] > 1 ? ' • ' : ''}${n[w.vehicleId] > 1 ? 'done ' + n[w.vehicleId] + ' times in total' : ''}</span></button>`;
   });
   return `<div class="space-y-1.5 pb-1"><p class="text-[11px] font-semibold text-stone-400 px-1">When did I last...</p>${cards.join('')}</div>`;
 }
@@ -7054,7 +7072,7 @@ function yearlyCostsHtml(vehId) {
   const cats = COST_CATS.filter(c => costMode === 'all' || (costMode === 'running') === c[2]).map(c => ({ k: c[0], label: c[1], run: c[2], col: c[3], v: win[c[0]] }));
   const total = cats.reduce((a, c) => a + c.v, 0), hasFuel = cats.some(c => c.k === 'fuel');
   const days = sp.start ? dayDiff(sp.start, sp.end) : 0, months = days / 30.44, perMonth = days >= 60 ? total / months : null;
-  const dist = costDistance(v, sp), per100 = dist >= 500 ? total / dk(dist) * 100 : null;
+  const dist = costDistance(v, sp), per100 = dist >= 500 ? total / dk(dist, vehId) * 100 : null;
   const earlier = sp.start ? costRecords(vehId).filter(r => r.d < sp.start).length : 0;
   const mTxt = months >= 1 ? `${Math.round(months)} month${Math.round(months) === 1 ? '' : 's'}` : `${days} days`;
   let basisNote = '';
@@ -7064,7 +7082,7 @@ function yearlyCostsHtml(vehId) {
   else basisNote = `Counted from ${fmtDate(sp.start)} (${mTxt})${sp.basis === 'logging' ? ', when you started logging' : ''}.${sp.short ? ' You have owned it for less than 12 months, so this shows everything since you got it.' : ''}${earlier ? ` ${earlier} earlier record${earlier === 1 ? ' is' : 's are'} left out.` : ''}`;
   const fuelIn = state.fuel.filter(f => f.vehicleId === vehId && f.odometer && isoDay(f.date) >= sp.start && isoDay(f.date) <= sp.end).map(f => f.odometer);
   const cover = fuelIn.length > 1 && dist ? (Math.max(...fuelIn) - Math.min(...fuelIn)) / dist : 0;
-  const fuelNote = hasFuel && dist >= 500 && cover < 0.6 ? `<p class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2">${fuelIn.length ? 'Your fuel log only covers part of the distance in this period' : 'No fuel logged in this period'}, so the cost per ${unitName()} will look lower than it really is. Log your fill-ups to make it accurate.</p>` : '';
+  const fuelNote = hasFuel && dist >= 500 && cover < 0.6 ? `<p class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2">${fuelIn.length ? 'Your fuel log only covers part of the distance in this period' : 'No fuel logged in this period'}, so the cost per ${unitName(vehId)} will look lower than it really is. Log your fill-ups to make it accurate.</p>` : '';
   const max = Math.max(1, ...cats.map(c => c.v)), chip = (on, call, l) => `<button onclick="${call}" class="px-3 py-1.5 rounded-full text-xs font-semibold border ${on ? 'bg-amber-500 text-stone-900 border-amber-500' : 'bg-stone-900 text-stone-300 border-stone-700'}">${l}</button>`;
   // cost of ownership: always the whole period you have had the car
   const so = costSpan(v, 'since'), allWin = costWindow(v, so.start, so.end, costSpread), allTot = Object.values(allWin).reduce((a, b) => a + b, 0);
@@ -7087,7 +7105,7 @@ function yearlyCostsHtml(vehId) {
     <div class="flex gap-2 flex-wrap">${chip(costMode === 'all', "setCostMode('all')", 'Everything')}${chip(costMode === 'running', "setCostMode('running')", 'Running')}${chip(costMode === 'maint', "setCostMode('maint')", 'Maintenance')}</div>
     ${basisNote ? `<p class="text-[11px] text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-lg p-2">${esc(basisNote)}</p>` : ''}
     <div class="grid grid-cols-3 gap-3 text-xs"><div><span class="text-stone-400 block">Total</span><strong class="text-emerald-400 font-mono text-base">${formatEur(total)}</strong></div>
-      <div><span class="text-stone-400 block">Per 100 ${unitName()}</span><strong class="text-white font-mono text-base">${per100 != null ? '&euro;' + per100.toFixed(2) : '&mdash;'}</strong>${per100 == null ? '<span class="block text-[10px] text-stone-500">needs 500 km</span>' : ''}</div>
+      <div><span class="text-stone-400 block">Per 100 ${unitName(vehId)}</span><strong class="text-white font-mono text-base">${per100 != null ? '&euro;' + per100.toFixed(2) : '&mdash;'}</strong>${per100 == null ? '<span class="block text-[10px] text-stone-500">needs 500 km</span>' : ''}</div>
       <div><span class="text-stone-400 block">Per month</span><strong class="text-white font-mono text-base">${perMonth != null ? '&euro;' + perMonth.toFixed(0) : '&mdash;'}</strong>${perMonth == null ? '<span class="block text-[10px] text-stone-500">needs 2 months</span>' : ''}</div></div>
     <label class="flex items-center justify-between gap-3 cursor-pointer"><span class="text-xs text-stone-300"><b class="text-stone-100">Spread insurance, tax and NCT</b><span class="block text-[11px] text-stone-400">across the months each one covers${costSpread ? ', so only the part used so far counts' : ''}</span></span><input type="checkbox" ${costSpread ? 'checked' : ''} onchange="setCostSpread(this.checked)" class="w-5 h-5 accent-amber-600 shrink-0"></label>
     ${fuelNote}
@@ -7142,7 +7160,7 @@ function dtcLogHtml(vehId) {
     ${codes.map(k => { const items = map[k].slice().sort((a, b) => (b.w.datetime || '').localeCompare(a.w.datetime || '')); return `
     <div class="bg-stone-900/70 border border-stone-700/70 rounded-lg p-3 space-y-1.5">
       <div class="flex items-center gap-2 flex-wrap"><span class="font-mono font-bold text-xs bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-1 rounded">${esc(k)}</span>${items.length > 1 ? `<span class="text-[11px] font-semibold text-amber-300">seen ${items.length} times</span>` : ''}</div>
-      ${items.map(it => `<button onclick="viewWorkOrder('${it.w.id}')" class="block w-full text-left text-xs text-stone-300 hover:text-white"><span class="text-stone-400">${esc(fmtDate(it.w.datetime))}${it.w.odometer ? ' • ' + esc(fmtKm(it.w.odometer)) : ''} •</span> ${esc(it.w.jobTitle)}${it.note ? ' <span class="text-stone-500">— ' + esc(it.note) + '</span>' : ''}</button>`).join('')}
+      ${items.map(it => `<button onclick="viewWorkOrder('${it.w.id}')" class="block w-full text-left text-xs text-stone-300 hover:text-white"><span class="text-stone-400">${esc(fmtDate(it.w.datetime))}${it.w.odometer ? ' • ' + esc(fmtKm(it.w.odometer, it.w.vehicleId)) : ''} •</span> ${esc(it.w.jobTitle)}${it.note ? ' <span class="text-stone-500">— ' + esc(it.note) + '</span>' : ''}</button>`).join('')}
     </div>`; }).join('')}</div>`;
 }
 
@@ -7166,7 +7184,7 @@ function renderWarranties() {
     const cls = x.days < 0 ? 'bg-stone-700/50 text-stone-300 border-stone-600' : x.days <= 30 ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
     const txt = x.days < 0 ? `ENDED ${-x.days} day${x.days === -1 ? '' : 's'} ago` : x.days === 0 ? 'ENDS TODAY' : `${x.days} day${x.days === 1 ? '' : 's'} left`;
     return `<div onclick="viewWorkOrder('${x.w.id}')" class="bg-stone-800 border ${x.days >= 0 && x.days <= 30 ? 'border-amber-500/40' : 'border-stone-700'} rounded-2xl p-4 shadow-xl space-y-2 cursor-pointer">
-      <div class="flex justify-between items-start gap-2"><div class="min-w-0"><h3 class="text-sm font-bold text-white">${esc(x.p.name)}</h3><span class="text-xs text-stone-400 block">${esc(vehName(x.w.vehicleId))} • fitted ${esc(fmtDate(x.w.datetime))}${x.w.odometer ? ' at ' + esc(fmtKm(x.w.odometer)) : ''}</span></div>
+      <div class="flex justify-between items-start gap-2"><div class="min-w-0"><h3 class="text-sm font-bold text-white">${esc(x.p.name)}</h3><span class="text-xs text-stone-400 block">${esc(vehName(x.w.vehicleId))} • fitted ${esc(fmtDate(x.w.datetime))}${x.w.odometer ? ' at ' + esc(fmtKm(x.w.odometer, x.w.vehicleId)) : ''}</span></div>
       <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md border shrink-0 ${cls}">${txt}</span></div>
       <p class="text-xs text-stone-400">${x.months} month warranty • ends ${esc(fmtDate(x.end))} • job: ${esc(x.w.jobTitle)}</p></div>`;
   }).join('');
@@ -7321,14 +7339,14 @@ function undoRotation(id) {
 }
 function rotationLineHtml(v) {
   const l = rotList(v.id)[0];
-  return `<div class="bg-stone-800 border border-stone-700 rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap"><p class="text-xs text-stone-300">${l ? `Last rotated <b class="text-white">${esc(fmtDate(l.date))}</b>${l.odo ? ` at ${esc(fmtKm(l.odo))}, ${esc(fmtKm(Math.max(0, v.odometer - l.odo)))} ago` : ''} • ${esc(l.pattern.toLowerCase())}` : 'No rotations logged yet.'}</p>${l ? `<button onclick="undoRotation('${l.id}')" class="text-[11px] text-stone-400 hover:text-white underline">Undo last</button>` : ''}</div>`;
+  return `<div class="bg-stone-800 border border-stone-700 rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap"><p class="text-xs text-stone-300">${l ? `Last rotated <b class="text-white">${esc(fmtDate(l.date))}</b>${l.odo ? ` at ${esc(fmtKm(l.odo, v))}, ${esc(fmtKm(Math.max(0, v.odometer - l.odo), v))} ago` : ''} • ${esc(l.pattern.toLowerCase())}` : 'No rotations logged yet.'}</p>${l ? `<button onclick="undoRotation('${l.id}')" class="text-[11px] text-stone-400 hover:text-white underline">Undo last</button>` : ''}</div>`;
 }
 function rotationsHistoryHtml(vehId) {
   const list = rotList(vehId); if (!list.length) return '';
   const v = state.vehicles.find(x => x.id === vehId), gaps = list.slice(0, -1).map((r, i) => (r.odo && list[i + 1].odo) ? r.odo - list[i + 1].odo : null).filter(x => x > 0);
   const avg = gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null;
-  return `<div class="bg-stone-800 border border-stone-700 rounded-xl p-4 space-y-2"><div><h3 class="font-bold text-white text-sm flex items-center gap-2"><i data-lucide="refresh-cw" class="w-4 h-4 text-amber-400"></i> Tyre rotations (${list.length})</h3><p class="text-xs text-stone-400">${list[0].odo && v ? esc(fmtKm(Math.max(0, v.odometer - list[0].odo))) + ' since the last one.' : ''}${avg ? ' Usually every ' + esc(fmtKm(Math.round(avg / 100) * 100)) + '.' : ''}</p></div>
-    <ul class="space-y-1 text-xs text-stone-300">${list.map(r => `<li><span class="text-stone-400">${esc(fmtDate(r.date))}${r.odo ? ' • ' + esc(fmtKm(r.odo)) : ''} •</span> ${esc(r.pattern)}${r.note ? ' <span class="text-stone-500">— ' + esc(r.note) + '</span>' : ''}</li>`).join('')}</ul></div>`;
+  return `<div class="bg-stone-800 border border-stone-700 rounded-xl p-4 space-y-2"><div><h3 class="font-bold text-white text-sm flex items-center gap-2"><i data-lucide="refresh-cw" class="w-4 h-4 text-amber-400"></i> Tyre rotations (${list.length})</h3><p class="text-xs text-stone-400">${list[0].odo && v ? esc(fmtKm(Math.max(0, v.odometer - list[0].odo), vehId)) + ' since the last one.' : ''}${avg ? ' Usually every ' + esc(fmtKm(Math.round(avg / 100) * 100, vehId)) + '.' : ''}</p></div>
+    <ul class="space-y-1 text-xs text-stone-300">${list.map(r => `<li><span class="text-stone-400">${esc(fmtDate(r.date))}${r.odo ? ' • ' + esc(fmtKm(r.odo, vehId)) : ''} •</span> ${esc(r.pattern)}${r.note ? ' <span class="text-stone-500">— ' + esc(r.note) + '</span>' : ''}</li>`).join('')}</ul></div>`;
 }
 
 
@@ -7445,7 +7463,7 @@ function openFitModal() {
   $('fit-date').value = todayStr(); $('fit-odo').value = v.odometer; $('fit-by').value = 'DIY'; $('fit-provider').value = ''; $('fit-charge').value = ''; $('fit-wo').checked = true; fitByChanged();
   const rems = state.reminders.filter(r => r.vehicleId === v.id).sort((a, b) => a.title.localeCompare(b.title));
   $('fit-rem-box').classList.toggle('hidden', !rems.length);
-  $('fit-rem-list').innerHTML = rems.map(r => `<label class="flex items-center gap-2 text-xs text-stone-200 cursor-pointer"><input type="checkbox" class="fit-rem-cb w-4 h-4 accent-amber-600" value="${r.id}" ${/\b(tyres?|tires?)\b/i.test(r.title) ? 'checked' : ''}> <span>${esc(r.title)} <span class="text-stone-500">${r.intervalKm ? 'every ' + esc(fmtKm(r.intervalKm)) : ''}${r.intervalKm && r.intervalMonths ? ' / ' : ''}${r.intervalMonths ? r.intervalMonths + ' months' : ''}</span></span></label>`).join('');
+  $('fit-rem-list').innerHTML = rems.map(r => `<label class="flex items-center gap-2 text-xs text-stone-200 cursor-pointer"><input type="checkbox" class="fit-rem-cb w-4 h-4 accent-amber-600" value="${r.id}" ${/\b(tyres?|tires?)\b/i.test(r.title) ? 'checked' : ''}> <span>${esc(r.title)} <span class="text-stone-500">${r.intervalKm ? 'every ' + esc(fmtKm(r.intervalKm, r.vehicleId)) : ''}${r.intervalKm && r.intervalMonths ? ' / ' : ''}${r.intervalMonths ? r.intervalMonths + ' months' : ''}</span></span></label>`).join('');
   openModal('modal-fit');
 }
 function fitToggle(k) { $('fit-box-' + k).classList.toggle('hidden', !$('fit-on-' + k).checked); }
@@ -7642,7 +7660,7 @@ function woSheetHtml(wo, o, foot) {
   const card = (l, val, cls = '') => `<div class="ps-card ${cls}"><small>${l}</small><b>${val}</b></div>`;
   const sum = o.costs
     ? [pro ? card('Garage', esc(wo.provider || 'Professional')) : card('Labour time', fmtHm(wo.laborSeconds)), card('Parts', `${parts.length} item${parts.length === 1 ? '' : 's'}`), card(pro ? 'Garage invoice' : 'Other costs', formatEur(c.extra)), card('Total cost', formatEur(c.total), 'tot')]
-    : [pro ? card('Garage', esc(wo.provider || 'Professional')) : card('Labour time', fmtHm(wo.laborSeconds)), card('Parts', `${parts.length} item${parts.length === 1 ? '' : 's'}`), card('Done by', pro ? 'Garage' : 'DIY'), card('Odometer', wo.odometer ? fmtKm(wo.odometer) : '—')];
+    : [pro ? card('Garage', esc(wo.provider || 'Professional')) : card('Labour time', fmtHm(wo.laborSeconds)), card('Parts', `${parts.length} item${parts.length === 1 ? '' : 's'}`), card('Done by', pro ? 'Garage' : 'DIY'), card('Odometer', wo.odometer ? fmtKm(wo.odometer, wo.vehicleId) : '—')];
   const sec = (title, body) => `<div class="ps-sec${title === 'Checklist' ? ' ps-chk' : ''}"><div class="ps-h2">${title}</div>${body}</div>`;
   const chk = items.length || (wo.checklists || []).length ? sec('Checklist', `<div class="ps-strip"><span class="ps-pill pass">&#10003; ${n('Pass')} passed</span><span class="ps-pill warn">! ${n('Needs Attention')} needs attention</span><span class="ps-pill fail">&#10007; ${n('Fail')} failed</span></div>
     <table><thead><tr><th style="width:58%">Item</th><th style="width:17%">Result</th><th>Notes</th></tr></thead><tbody>${(wo.checklists || []).map(x => x.heading ? `<tr class="grp"><td colspan="3">${esc(x.text)}</td></tr>` : `<tr><td>${esc(x.text)}${x.spec ? `<div class="ps-spec">${esc(x.spec)}</div>` : ''}</td><td>${pill(x.status)}</td><td>${esc(x.comment || '')}</td></tr>`).join('')}</tbody></table>`) : '';
@@ -7655,7 +7673,7 @@ function woSheetHtml(wo, o, foot) {
   const date = (wo.datetime || '').slice(0, 10);
   const rems = (wo.resetReminderIds || []).map(id => state.reminders.find(r => r.id === id)).filter(Boolean).map(r => {
     const same = r.lastDate === date, bits = [];
-    if (same && r.intervalKm > 0) bits.push(fmtKm((r.lastKm || 0) + r.intervalKm));
+    if (same && r.intervalKm > 0) bits.push(fmtKm((r.lastKm || 0) + r.intervalKm, wo.vehicleId));
     if (same && r.intervalMonths > 0) bits.push(fmtDate(addMonthsIso(r.lastDate, r.intervalMonths)));
     return `<div class="ps-rem"><div><small>Reset by this job</small><b>${esc(r.title)}</b></div><div><small>Next due</small><b>${bits.length ? 'at ' + bits.join(' or ') : '—'}</b></div></div>`;
   });
@@ -7666,7 +7684,7 @@ function woSheetHtml(wo, o, foot) {
   const photos = o.photos && (imgs.length || qrs) ? sec('Photos', `<div class="ps-two"><div class="ps-thumbs">${imgs.map(p => `<img src="${p}" alt="">`).join('')}</div>${qrs ? `<div class="ps-qrs">${qrs}</div>` : ''}</div>`) : '';
   return `<div class="ps ps-page">
     <div class="ps-head"><div><div class="ps-brand">${PS_LOGO}<span class="ps-nm"><b>Auto</b><span>GP</span></span> &middot; Work order</div><h2 class="ps-title">${esc(wo.jobTitle)}</h2><div class="ps-car">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}${v.reg ? ' &middot; ' + esc(v.reg) : ''}</div></div><div class="ps-ref">${esc(wo.id)}<br>${fmtDateTime(wo.datetime)}</div></div>
-    <div class="ps-facts"><div><small>Status</small><b>${esc(wo.status)}</b></div><div><small>Odometer</small><b>${wo.odometer ? fmtKm(wo.odometer) : '—'}</b></div><div><small>Done by</small><b>${pro ? 'Garage' : 'DIY'}</b></div><div><small>VIN</small><b style="font-size:11px">${esc(v.vin || '—')}</b></div></div>
+    <div class="ps-facts"><div><small>Status</small><b>${esc(wo.status)}</b></div><div><small>Odometer</small><b>${wo.odometer ? fmtKm(wo.odometer, wo.vehicleId) : '—'}</b></div><div><small>Done by</small><b>${pro ? 'Garage' : 'DIY'}</b></div><div><small>VIN</small><b style="font-size:11px">${esc(v.vin || '—')}</b></div></div>
     <div class="ps-sum">${sum.join('')}</div>
     ${chk}${partsSec}${rems.length ? sec('Service reminders', rems.join('')) : ''}${dtc}${notes}${photos}
     <div class="ps-foot"><span>Printed from AutoGP &middot; Service history, sorted.</span><span>${esc(wo.id)}${foot ? ' &middot; ' + esc(foot) : ''}</span></div></div>`;
@@ -7675,7 +7693,7 @@ function woSheetHtml(wo, o, foot) {
 function psCover(v, jobs, o) {
   const t = historyTotals(jobs), sh = shareOf(v), live = sh.enabled && sh.public && sh.fileId ? driveLink(sh.fileId) : '';
   const find = re => jobs.find(w => re.test([w.jobTitle].concat((w.parts || []).map(p => p.name)).join(' ')));
-  const when = w => w ? fmtDate(w.datetime) + (w.odometer ? ' at ' + fmtKm(w.odometer) : '') : '';
+  const when = w => w ? fmtDate(w.datetime) + (w.odometer ? ' at ' + fmtKm(w.odometer, w.vehicleId) : '') : '';
   const kf = []; const belt = find(/timing belt|cam ?belt|timing chain/i), oil = find(/\boil\b/i);
   if (belt) kf.push(['Timing belt / chain', when(belt)]);
   if (oil) kf.push(['Last oil service', when(oil)]);
@@ -7685,11 +7703,11 @@ function psCover(v, jobs, o) {
   const nl = nct[nct.length - 1], due = state.expiries.filter(x => x.vehicleId === v.id && x.type === 'NCT / MOT' && x.dueDate).map(x => x.dueDate).sort().pop();
   if (nl) kf.push([nl.result === 'Fail' ? 'NCT / MOT status' : 'NCT valid until', nl.result === 'Fail' ? 'Retest by ' + fmtDate(nl.dueTo) : fmtDate(nl.dueTo)]); else if (due) kf.push(['NCT valid until', fmtDate(due)]);
   if (o.costs && t.total) kf.push(['Total recorded spend', formatEur(t.total)]);
-  const rows = jobs.map((w, i) => `<tr><td style="white-space:nowrap">${fmtDate(w.datetime)}</td><td class="r" style="white-space:nowrap">${w.odometer ? fmtKm(w.odometer) : ''}</td><td><b>${esc(w.jobTitle)}</b></td><td>${isPro(w) ? 'Garage' : 'DIY'}</td><td class="r">${i + 1}</td></tr>`).join('');
+  const rows = jobs.map((w, i) => `<tr><td style="white-space:nowrap">${fmtDate(w.datetime)}</td><td class="r" style="white-space:nowrap">${w.odometer ? fmtKm(w.odometer, v) : ''}</td><td><b>${esc(w.jobTitle)}</b></td><td>${isPro(w) ? 'Garage' : 'DIY'}</td><td class="r">${i + 1}</td></tr>`).join('');
   const tyreRows = fitted.map(x => { const l = latestTread(x), age = /^\d{4}$/.test(x.dot || '') ? tyreAgeYears(x) : null; return `<tr><td>${esc(posLabel(x.position))}</td><td>${esc([x.brand, x.model, x.size].filter(Boolean).join(' '))}</td><td>${x.dot ? esc(x.dot) + (age != null ? ` (${age.toFixed(1)} yrs)` : '') : '—'}</td><td class="r">${l ? l.mm.toFixed(1) + ' mm' : '—'}</td></tr>`; }).join('');
   return `<div class="ps ps-page">
     <div class="ps-head"><div><div class="ps-brand">${PS_LOGO}<span class="ps-nm"><b>Auto</b><span>GP</span></span> &middot; Service history</div><h2 class="ps-title" style="font-size:28px">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}</h2><div class="ps-car" style="font-size:15px">${esc(v.reg || '')}</div></div><div class="ps-ref">Printed ${fmtDate(new Date())}</div></div>
-    <div class="ps-facts" style="margin-top:16px"><div><small>Odometer</small><b>${fmtKm(v.odometer)}</b></div><div><small>Records</small><b>${jobs.length} job${jobs.length === 1 ? '' : 's'}</b></div><div><small>DIY / garage</small><b>${t.diy} / ${t.pro}</b></div><div><small>VIN</small><b style="font-size:11px">${esc(v.vin || '—')}</b></div></div>
+    <div class="ps-facts" style="margin-top:16px"><div><small>Odometer</small><b>${fmtKm(v.odometer, v)}</b></div><div><small>Records</small><b>${jobs.length} job${jobs.length === 1 ? '' : 's'}</b></div><div><small>DIY / garage</small><b>${t.diy} / ${t.pro}</b></div><div><small>VIN</small><b style="font-size:11px">${esc(v.vin || '—')}</b></div></div>
     <div class="ps-sec ps-two" style="margin-top:6px"><div style="flex:1;min-width:0"><div class="ps-h2">Contents</div><table><thead><tr><th>Date</th><th class="r">Odometer</th><th>Job</th><th>By</th><th class="r">Sheet</th></tr></thead><tbody>${rows}</tbody></table></div>${live ? `<div class="ps-qr" style="margin-top:20px">${(() => { try { return qrSvgString(live, 2); } catch (e) { return ''; } })()}Scan for the live digital service report</div>` : ''}</div>
     ${kf.length ? `<div class="ps-sec" style="margin-top:14px"><div class="ps-h2">Key facts</div><div class="ps-kf">${kf.map(k => `<div><small>${esc(k[0])}</small><b>${esc(k[1])}</b></div>`).join('')}</div></div>` : ''}
     ${tyreRows ? `<div class="ps-sec" style="margin-top:14px"><div class="ps-h2">Tyres fitted now</div><table><thead><tr><th>Wheel</th><th>Tyre</th><th>DOT</th><th class="r">Tread</th></tr></thead><tbody>${tyreRows}</tbody></table></div>` : ''}
@@ -7709,7 +7727,7 @@ function pfRender() {
   renderPrintOpts();
   $('pf-count').textContent = `Jobs in the folder (${pfSel.size} of ${done.length})`;
   $('pf-toggle').textContent = pfSel.size ? 'Untick all' : 'Tick all';
-  $('pf-jobs').innerHTML = done.map(w => `<label class="flex items-center gap-2.5 px-3 py-2 border-b border-stone-800 last:border-0 cursor-pointer ${pfSel.has(w.id) ? '' : 'opacity-60'}"><input type="checkbox" data-pf="${w.id}" ${pfSel.has(w.id) ? 'checked' : ''} onchange="pfToggle('${w.id}',this.checked)" class="w-5 h-5 accent-amber-600 shrink-0"><span class="min-w-0 flex-1"><b class="block text-sm text-white truncate">${esc(w.jobTitle)}</b><span class="text-[11px] text-stone-400">${fmtDate(w.datetime)}${w.odometer ? ' • ' + fmtKm(w.odometer) : ''}</span></span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${isPro(w) ? 'border-amber-500/40 text-amber-300' : 'border-stone-600 text-stone-300'}">${isPro(w) ? 'Garage' : 'DIY'}</span></label>`).join('')
+  $('pf-jobs').innerHTML = done.map(w => `<label class="flex items-center gap-2.5 px-3 py-2 border-b border-stone-800 last:border-0 cursor-pointer ${pfSel.has(w.id) ? '' : 'opacity-60'}"><input type="checkbox" data-pf="${w.id}" ${pfSel.has(w.id) ? 'checked' : ''} onchange="pfToggle('${w.id}',this.checked)" class="w-5 h-5 accent-amber-600 shrink-0"><span class="min-w-0 flex-1"><b class="block text-sm text-white truncate">${esc(w.jobTitle)}</b><span class="text-[11px] text-stone-400">${fmtDate(w.datetime)}${w.odometer ? ' • ' + fmtKm(w.odometer, w.vehicleId) : ''}</span></span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${isPro(w) ? 'border-amber-500/40 text-amber-300' : 'border-stone-600 text-stone-300'}">${isPro(w) ? 'Garage' : 'DIY'}</span></label>`).join('')
     + open.map(w => `<div class="flex items-center gap-2.5 px-3 py-2 border-b border-stone-800 last:border-0 opacity-50"><span class="w-5 h-5 rounded border-2 border-stone-600 shrink-0"></span><span class="min-w-0 flex-1"><b class="block text-sm text-stone-400 truncate">${esc(w.jobTitle)}</b><span class="text-[11px] text-stone-500">${esc(w.status)} • not included until completed</span></span></div>`).join('')
     || `<p class="text-sm text-stone-400 p-4 text-center">No jobs yet.</p>`;
 }
@@ -8165,7 +8183,7 @@ function remInWindow(st, days) {
   if (st.remainingKm != null && st.remainingKm <= days * 50) return true;
   const pr = predictDue(st); return !!(pr && !pr.needData && pr.a <= Date.now() + days * 864e5);
 }
-const remWhen = st => [st.isOverdue ? 'overdue' : '', st.targetDate && !st.isOverdue ? 'due ' + fmtDate(st.targetDate) : '', st.remainingKm != null && st.remainingKm > 0 ? 'in ' + fmtKm(st.remainingKm) : ''].filter(Boolean).join(' • ');
+const remWhen = st => [st.isOverdue ? 'overdue' : '', st.targetDate && !st.isOverdue ? 'due ' + fmtDate(st.targetDate) : '', st.remainingKm != null && st.remainingKm > 0 ? 'in ' + fmtKm(st.remainingKm, st.vehicle) : ''].filter(Boolean).join(' • ');
 function shopGather(vehId, days) {
   const groups = [], ok = v => vehId === 'all' || v === vehId;
   sortedStatuses().forEach(st => {
