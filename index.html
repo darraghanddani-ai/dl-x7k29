@@ -4719,7 +4719,8 @@ function switchTab(tabId) {
 function openModal(id) { modalDistIn(id); $(id).classList.remove('hidden'); icons(); }
 function closeModal(id) { $(id).classList.add('hidden'); }
 
-function renderAll() { renderDashboard(); renderVehicles(); renderInventory(); renderWorkOrders(); renderHistory(); renderChecklists(); renderReminders(); renderExpiries(); renderFuel(); renderTyres(); renderWarranties(); trashLabelUpdate(); renderShareIfOpen(); applyUnitLabels(); icons(); }
+/* one screen failing to draw must never stop the others, or a save, sync or restore */
+function renderAll() { [renderDashboard, renderVehicles, renderInventory, renderWorkOrders, renderHistory, renderChecklists, renderReminders, renderExpiries, renderFuel, renderTyres, renderWarranties, trashLabelUpdate, renderShareIfOpen, applyUnitLabels, icons].forEach(f => { try { f(); } catch (e) { console.error('render failed:', f.name, e); } }); }
 
 /* ---------- reminders engine ---------- */
 
@@ -5716,13 +5717,13 @@ function fuelStats(vehId) {
   const avg = totKm ? totL / totKm * 100 : null, ppl = litres ? spend / litres : null;
   return { es, calc, series, avg, ppl, spend, last12, litres, costPer100: avg != null && ppl != null ? avg * ppl : null };
 }
-function fuelChartHtml(s) {
+function fuelChartHtml(s, veh) {
   const pts = s.series.slice(-14);
   if (pts.length < 2) return `<p class="text-xs text-stone-400">The consumption chart appears once you have two full-tank fill-ups.</p>`;
   const top = Math.max(...pts.map(p => p.lp100), s.avg), max = Math.max(4, Math.ceil(top * 1.15 / 2) * 2), pct = v => v / max * 100;
   const grid = [0, max / 2, max].map(t => `<div class="absolute left-0 right-0" style="bottom:${pct(t)}%;border-top:1px solid #44403c"><span class="absolute text-[10px] text-stone-400 text-right" style="left:-32px;width:26px;transform:translateY(-50%)">${t}</span></div>`).join('');
   const cols = pts.map((p, i) => `
-    <div class="viz-col relative flex-1 h-full flex items-end justify-center" tabindex="0" role="img" aria-label="${p.lp100.toFixed(1)} litres per 100 kilometres on ${esc(fmtDate(p.date))}" data-tip-v="${p.lp100.toFixed(1)} L/100 km" data-tip-l="${esc(fmtDate(p.date))} • ${fmtKm(p.km, v)}">
+    <div class="viz-col relative flex-1 h-full flex items-end justify-center" tabindex="0" role="img" aria-label="${p.lp100.toFixed(1)} litres per 100 kilometres on ${esc(fmtDate(p.date))}" data-tip-v="${p.lp100.toFixed(1)} L/100 km" data-tip-l="${esc(fmtDate(p.date))} • ${fmtKm(p.km, veh)}">
       <div class="viz-bar" style="height:${pct(p.lp100)}%;width:70%;max-width:24px;background:#f59e0b;border-radius:4px 4px 0 0"></div>
       ${i === pts.length - 1 ? `<span class="absolute left-1/2 text-[11px] font-semibold text-stone-100 whitespace-nowrap" style="bottom:calc(${pct(p.lp100)}% + 3px);transform:translateX(-50%)">${p.lp100.toFixed(1)}</span>` : ''}
     </div>`).join('');
@@ -5754,7 +5755,7 @@ function renderFuel() {
       ${statTile('All time', formatEur(s.spend), `${s.litres.toFixed(0)} litres`, 'text-white')}
       ${statTile('Fill-ups', s.es.length, `${s.series.length} measured tank${s.series.length === 1 ? '' : 's'}`, 'text-white')}
     </div>
-    <div class="bg-stone-800 border border-stone-700 rounded-xl p-4">${fuelChartHtml(s)}</div>
+    <div class="bg-stone-800 border border-stone-700 rounded-xl p-4">${fuelChartHtml(s, v)}</div>
     <div class="space-y-3">
       <h3 class="font-bold text-white text-sm flex items-center gap-2"><i data-lucide="fuel" class="w-4 h-4 text-amber-400"></i> Fill-ups, newest first</h3>
       ${(v.additive || s.es.some(e => e.additive)) ? `<p class="text-xs text-stone-400">Additive${v.additive ? ' (' + esc(v.additive) + ')' : ''} added on ${s.es.filter(e => e.additive).length} of ${s.es.length} fill-ups</p>` : ''}
