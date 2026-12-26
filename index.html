@@ -4666,6 +4666,13 @@ function adoptState(s) {
   if (state.unit === 'mi') state.vehicles.forEach(v => { if (v.unit === undefined) v.unit = 'mi'; });   // before v18 the unit was app-wide
   delete state.unit;
   state.vehicles.forEach(v => { if (v.unit !== 'mi') v.unit = 'km'; });
+  if (!state.orphanFix) {   // one-off: planned jobs holding a part whose stock item is gone (re-link by name, otherwise drop it)
+    let n = 0; state.workorders.filter(w => w.status === 'Planning').forEach(w => { w.parts = (w.parts || []).filter(p => {
+      if (!p.invId || state.inventory.some(x => x.id === p.invId)) return true;
+      const m = state.inventory.find(x => (x.name || '').trim().toLowerCase() === (p.name || '').trim().toLowerCase() && (!x.vehicleId || x.vehicleId === w.vehicleId));
+      if (m) { p.invId = m.id; return true; } n++; return false; }); });
+    state.orphanFix = true; if (n) setTimeout(() => toast(n + ' leftover part' + (n === 1 ? '' : 's') + ' removed from planned jobs'), 600);
+  }
   state.rates = Object.assign({ EUR: 1, GBP: 1.18, USD: 0.92, CAD: 0.67, AUD: 0.61 }, state.rates || {});
   // data saved by earlier versions: fill in the newer fields
   state.inventory.forEach(i => { if (i.vehicleId === undefined) i.vehicleId = ''; });
@@ -5150,7 +5157,8 @@ function saveRecv(e) {
 function cancelOrder(id) { const i = state.inventory.find(x => x.id === id); if (i && i.onOrder && confirm(`Cancel the order for "${i.name}"? Your stock count is not changed.`)) { delete i.onOrder; commit(); } }
 function deleteInventory(id) {
   const i = state.inventory.find(x => x.id === id); if (!i) return;
-  if (confirm(`Delete "${i.name}" completely?\n\nTip: parts that have run out stay in the "Out of stock" list as a re-order history, so you usually want to keep them. Deleting also removes that history. It goes to Recently deleted for 30 days.`)) { trashAdd('part', i.name, { part: i }); state.inventory = state.inventory.filter(x => x.id !== id); commit(); }
+  const used = state.workorders.filter(w => (w.status === 'Planning' || w.status === 'In Progress') && (w.parts || []).some(p => p.invId === id)).map(w => w.jobTitle);
+  if (confirm(`Delete "${i.name}" completely?${used.length ? '\n\nIt is used by the planned job' + (used.length > 1 ? 's' : '') + ': ' + used.join(', ') + '. It will show as something you still need to buy until you remove it from the job.' : ''}\n\nTip: parts that have run out stay in the "Out of stock" list as a re-order history, so you usually want to keep them. Deleting also removes that history. It goes to Recently deleted for 30 days.`)) { trashAdd('part', i.name, { part: i }); state.inventory = state.inventory.filter(x => x.id !== id); commit(); }
 }
 
 /* ---------- CHECKLISTS ---------- */
@@ -8116,8 +8124,12 @@ function shopEditNeed(ctx, i) {
   if (ctx === 'wo') openNeedModal('wo', '', woNeeds.find(n => n.id === l.n.id) || l.n);
   else { const loc = shopLocate(l.n.id); openNeedModal('tab', '', Object.assign({}, loc ? loc.arr[loc.i] : l.n, { vehicleId: loc && loc.wo ? loc.wo.vehicleId : (loc ? loc.arr[loc.i].vehicleId : '') })); }
 }
+/* a planned job can hold a part whose stock item no longer exists: it has no id of its own, so find it by job + stock id + name */
+const orphanPartIdx = (job, n) => job ? (job.parts || []).findIndex(p => p.invId === n.invId && p.name === n.name && !state.inventory.some(x => x.id === p.invId)) : -1;
+const jobOf = n => n.src && n.src.kind === 'job' ? state.workorders.find(w => w.id === n.src.id) : null;
 function shopRemoveNeed(ctx, i) {
   const l = shopLinesFor(ctx)[i]; if (!l || l.kind !== 'new') return;
+  if (ctx !== 'wo' && !l.n.id) { const job = jobOf(l.n), k = orphanPartIdx(job, l.n); if (k >= 0) { job.parts.splice(k, 1); commit(); toast('Removed from the planned job'); } return; }
   if (ctx === 'wo') { woNeeds = woNeeds.filter(n => n.id !== l.n.id); renderWoShop(); return; }
   const loc = shopLocate(l.n.id); if (loc) { loc.arr.splice(loc.i, 1); commit(); }
 }
@@ -8144,7 +8156,10 @@ function saveGot(e) {
     const inv = { id: uid('i'), vehicleId: vehId, name: l.n.name, brand: '', vendor: l.n.where || '', code: '', batch: '', qty, unit: l.n.unit || 'pcs', low: 0, price, currency: 'EUR', warrantyMonths: 0, purchases: [] };
     stamp(inv, price); state.inventory.push(inv);
     if (ctx === 'wo') { woNeeds = woNeeds.filter(n => n.id !== l.n.id); addWoPartRow(inv.id, l.need); }
-    else { const loc = shopLocate(l.n.id); if (loc) loc.arr.splice(loc.i, 1); if (job) job.parts = (job.parts || []).concat([woPartEntry(inv, l.need, job)]); }
+    else {
+      const loc = l.n.id ? shopLocate(l.n.id) : null; if (loc) loc.arr.splice(loc.i, 1);
+      if (job) { const k = l.n.id ? -1 : orphanPartIdx(job, l.n), entry = woPartEntry(inv, l.need, job); if (k >= 0) job.parts[k] = entry; else job.parts = (job.parts || []).concat([entry]); }   // re-link the part that lost its stock item instead of adding a second one
+    }
   }
   closeModal('modal-gotit'); commit(); if (ctx === 'wo') { updateWoCost(); renderWoShop(); } toast('Added to your stock');
 }
