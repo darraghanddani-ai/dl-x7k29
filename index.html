@@ -2007,6 +2007,10 @@
   /* printed / on-screen job sheets and the folder cover */
   .paper .ps{font:12.5px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1917;background:#fff;padding:28px 32px 22px;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:left}
   .paper.ps-wrap{padding:0 !important}
+  .cpic{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:50%;background:#f5f5f4;border:2px solid #57534e;color:#44403c;font-weight:800;overflow:hidden;line-height:1;vertical-align:middle}
+  .cpic img{width:100%;height:100%;object-fit:cover;display:block}
+  .paper .ps .cpic{border-color:#78716c}
+  .paper .ps .ps-car{display:flex;align-items:center;gap:8px}
   .paper .ps .ps-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:10px;border-bottom:3px solid #f59e0b}
   .paper .ps .ps-brand{display:flex;align-items:center;gap:8px;color:#78716c;font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin-bottom:6px}
   .paper .ps .ps-logo{width:34px;height:34px;border-radius:9px;background:#1c1917;display:inline-grid;place-items:center;flex:none}
@@ -2095,9 +2099,9 @@
     .paper .ps .ps-chk thead { display: table-header-group; }
   }
 </style>
-<link rel="manifest" href="manifest.webmanifest?v=18">
-<link rel="icon" href="icon.svg?v=18" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=18">
+<link rel="manifest" href="manifest.webmanifest?v=19">
+<link rel="icon" href="icon.svg?v=19" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=19">
 </head>
 <body class="bg-stone-900 text-stone-100 min-h-screen font-sans flex flex-col antialiased">
 
@@ -2343,6 +2347,19 @@
     </div>
     <form id="form-vehicle" onsubmit="saveVehicle(event)" class="space-y-4">
       <input type="hidden" id="veh-id">
+      <input type="hidden" id="veh-pic">
+      <div class="flex items-center gap-3 bg-stone-900/60 border border-stone-700/60 rounded-xl p-3">
+        <span id="veh-pic-prev"></span>
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="findCarLogo()" class="btn btn-secondary" style="padding:.4rem .7rem;font-size:.75rem">Find logo online</button>
+            <button type="button" onclick="$('veh-pic-file').click()" class="btn btn-secondary" style="padding:.4rem .7rem;font-size:.75rem">Choose photo</button>
+            <button type="button" id="veh-pic-clear" onclick="setVehPic('')" class="btn btn-secondary" style="padding:.4rem .7rem;font-size:.75rem">Remove</button>
+          </div>
+          <p id="veh-pic-msg" class="text-[11px] text-stone-400">Shown next to the car across the app. Saved on this device and in your Drive data, so it works offline.</p>
+        </div>
+        <input type="file" id="veh-pic-file" accept="image/*" class="hidden" onchange="pickCarPhoto(this)">
+      </div>
       <div class="grid grid-cols-2 gap-4">
         <div><label class="lbl">Make *</label><input type="text" id="veh-make" required placeholder="e.g. Toyota" class="inp"></div>
         <div><label class="lbl">Model *</label><input type="text" id="veh-model" required placeholder="e.g. Corolla" class="inp"></div>
@@ -2486,7 +2503,7 @@
     <form onsubmit="saveQuickOdometer(event)" class="space-y-4">
       <input type="hidden" id="odo-veh-id">
       <div>
-        <p id="odo-veh-name" class="text-sm font-semibold text-amber-400 mb-1"></p>
+        <p id="odo-veh-name" class="text-sm font-semibold text-amber-400 mb-1 flex items-center gap-2.5"></p>
         <p class="text-xs text-stone-400">All service reminder countdowns for this vehicle update automatically.</p>
       </div>
       <div><label class="lbl">New Odometer Reading (<span class="u-d">km</span>)</label><input type="number" id="odo-new-value" data-dist required min="0" class="inp" style="font-size:1.125rem;font-weight:700"></div>
@@ -2634,7 +2651,7 @@
     <form id="form-workorder" onsubmit="saveWorkOrder(event)" class="space-y-5">
       <input type="hidden" id="wo-id">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div><label class="lbl">Target Vehicle *</label><select id="wo-vehicle-id" required onchange="handleWoVehicleChange()" class="inp"></select></div>
+        <div><label class="lbl">Target Vehicle *</label><div class="flex items-center gap-2.5"><span id="wo-veh-pic"></span><select id="wo-vehicle-id" required onchange="handleWoVehicleChange()" class="inp" style="flex:1;min-width:0"></select></div></div>
         <div><label class="lbl">Job Title *</label><input type="text" id="wo-job-title" required oninput="updateWoEstimate()" placeholder="e.g. Oil Service & Front Brake Pads" class="inp"><p id="wo-estimate" class="text-[11px] text-amber-300 mt-1"></p></div>
         <div><label class="lbl">Status</label><select id="wo-status" class="hidden"><option value="Planning">Planning</option><option value="In Progress">In Progress</option><option value="Completed">Completed</option></select><div class="wo-seg" role="group" aria-label="Status"><button type="button" data-s="Planning" onclick="setWoStatus('Planning')">Planning</button><button type="button" data-s="In Progress" onclick="setWoStatus('In Progress')">In progress</button><button type="button" data-s="Completed" onclick="setWoStatus('Completed')">Completed</button></div></div>
       </div>
@@ -3057,6 +3074,11 @@
         <div><label class="lbl">1 AUD ($) = € </label><input type="number" step="0.0001" id="rate-AUD" class="inp"></div>
       </div>
       <button type="button" onclick="saveRates()" class="btn btn-primary" style="padding:.375rem .75rem;font-size:.75rem">Save Rates</button>
+    </div>
+
+    <div class="space-y-1 bg-stone-900/60 p-4 rounded-xl border border-stone-700/60">
+      <h4 class="text-sm font-bold text-white">About</h4>
+      <p class="text-xs text-stone-400">AutoGP <b id="app-version-line" class="text-amber-400"></b></p>
     </div>
 
     <div class="space-y-3 bg-stone-900/60 p-4 rounded-xl border border-stone-700/60">
@@ -4832,6 +4854,14 @@ function dayBadge(st) {
 }
 
 /* ---------- DASHBOARD ---------- */
+const APP_VERSION = 'v19';
+setTimeout(() => { const e = document.getElementById('app-version-line'); if (e) e.textContent = APP_VERSION; }, 0);
+const carPic = (v, s = 36) => {
+  if (typeof v === 'string') v = state.vehicles.find(x => x.id === v);
+  if (!v) return '';
+  const ok = typeof v.pic === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(v.pic);
+  return `<span class="cpic" style="width:${s}px;height:${s}px;font-size:${Math.round(s * .42)}px">${ok ? `<img src="${v.pic}" alt="">` : esc(((v.make || '?').trim().charAt(0) || '?').toUpperCase())}</span>`;
+};
 function renderDashboard() {
   $('dash-count-vehicles').textContent = liveVehicles().length;
   $('dash-count-inventory').textContent = state.inventory.length;
@@ -4847,11 +4877,11 @@ function renderDashboard() {
 
   $('dash-vehicles-list').innerHTML = liveVehicles().length ? liveVehicles().map(v => `
     <div class="bg-stone-900/80 border border-stone-700/80 p-3.5 rounded-xl space-y-2.5">
-      <div class="min-w-0">
+      <div class="flex items-center gap-3 min-w-0">${carPic(v, 44)}<div class="min-w-0">
         <h4 class="font-bold text-white text-sm truncate">${esc(v.make)} ${esc(v.model)}</h4>
         <span class="text-xs text-stone-400 font-mono">${esc(v.reg || 'No Reg')}</span>
         <div class="text-sm text-amber-400 font-bold mt-1">${fmtKm(v.odometer, v)}</div>
-      </div>
+      </div></div>
       <div class="flex gap-2"><input type="number" inputmode="numeric" min="0" id="qm-${v.id}" placeholder="New reading (${unitName(v)})" aria-label="New odometer reading" class="inp inp-sm flex-1 min-w-0" onkeydown="if(event.key==='Enter'){event.preventDefault();quickMileage('${v.id}')}">
         <button onclick="quickMileage('${v.id}')" class="btn btn-primary shrink-0" style="padding:.5rem .75rem;font-size:.75rem">Save</button></div>
     </div>`).join('') : `<p class="text-xs text-stone-500 italic col-span-full">No vehicles yet. Add one in the Vehicles tab.</p>`;
@@ -4859,7 +4889,7 @@ function renderDashboard() {
   $('dash-recent-orders').innerHTML = state.workorders.length ? state.workorders.slice().sort((a, b) => (b.datetime || '').localeCompare(a.datetime || '')).slice(0, 3).map(wo => {
     const v = state.vehicles.find(x => x.id === wo.vehicleId) || { make: 'Unknown', model: '' };
     return `<div onclick="viewWorkOrder('${wo.id}')" class="bg-stone-900/60 hover:bg-stone-900 p-3 rounded-lg border border-stone-700/60 cursor-pointer flex justify-between items-center gap-2">
-      <div class="min-w-0"><h4 class="font-semibold text-sm text-white truncate">${esc(wo.jobTitle)}</h4><p class="text-xs text-stone-400">${esc(v.make)} ${esc(v.model)} • ${fmtDate(wo.datetime)}</p></div>
+      <div class="flex items-center gap-2.5 min-w-0">${carPic(wo.vehicleId, 30)}<div class="min-w-0"><h4 class="font-semibold text-sm text-white truncate">${esc(wo.jobTitle)}</h4><p class="text-xs text-stone-400">${esc(v.make)} ${esc(v.model)} • ${fmtDate(wo.datetime)}</p></div></div>
       <span class="px-2 py-0.5 text-[10px] font-bold rounded-md shrink-0 ${wo.status === 'Completed' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'}">${wo.status}</span></div>`;
   }).join('') : `<p class="text-xs text-stone-500 italic py-4">No work orders created yet.</p>`;
 
@@ -4870,7 +4900,7 @@ function dashAlerts() {
   sortedStatuses().filter(st => st.rank < 2).forEach(st => items.push({ rank: st.rank, key: st.dueDays, html: `
     <div onclick="switchTab('reminders')" class="bg-stone-900/60 p-3 rounded-lg border ${st.isOverdue ? 'border-rose-500/40' : 'border-stone-700/60'} cursor-pointer space-y-1.5">
       <div class="flex justify-between items-center gap-2">
-        <div class="min-w-0"><h4 class="font-semibold text-sm text-white truncate">${esc(st.reminder.title)}</h4><p class="text-[11px] text-stone-400">${esc(st.vehicle.make)} ${esc(st.vehicle.model)}${st.targetKm != null ? ' • Due at ' + fmtKm(st.targetKm, st.vehicle) : ''}</p></div>
+        <div class="flex items-center gap-2.5 min-w-0">${carPic(st.vehicle, 30)}<div class="min-w-0"><h4 class="font-semibold text-sm text-white truncate">${esc(st.reminder.title)}</h4><p class="text-[11px] text-stone-400">${esc(st.vehicle.make)} ${esc(st.vehicle.model)}${st.targetKm != null ? ' • Due at ' + fmtKm(st.targetKm, st.vehicle) : ''}</p></div></div>
         <span class="px-2 py-0.5 text-[10px] font-bold rounded-md shrink-0 ${st.isOverdue ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'}">${st.isOverdue ? 'OVERDUE' : 'DUE SOON'}</span>
       </div>
       <div class="flex gap-1.5 flex-wrap">${kmBadge(st)}${dayBadge(st)}</div>
@@ -4879,7 +4909,7 @@ function dashAlerts() {
   sortedExpiries().filter(s => s.rank < 2).forEach(s => items.push({ rank: s.rank, key: s.days, html: `
     <div onclick="switchTab('reminders')" class="bg-stone-900/60 p-3 rounded-lg border ${s.rank === 0 ? 'border-rose-500/40' : 'border-stone-700/60'} cursor-pointer space-y-1.5">
       <div class="flex justify-between items-center gap-2">
-        <div class="min-w-0"><h4 class="font-semibold text-sm text-white truncate">${esc(expiryName(s.x))}</h4><p class="text-[11px] text-stone-400">${esc(s.vehicle.make)} ${esc(s.vehicle.model)} • ${fmtDate(s.x.dueDate)}</p></div>
+        <div class="flex items-center gap-2.5 min-w-0">${carPic(s.vehicle, 30)}<div class="min-w-0"><h4 class="font-semibold text-sm text-white truncate">${esc(expiryName(s.x))}</h4><p class="text-[11px] text-stone-400">${esc(s.vehicle.make)} ${esc(s.vehicle.model)} • ${fmtDate(s.x.dueDate)}</p></div></div>
         <span class="px-2 py-0.5 text-[10px] font-bold rounded-md shrink-0 ${s.rank === 0 ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'}">${s.rank === 0 ? 'EXPIRED' : 'DUE SOON'}</span>
       </div>
       <div>${expiryBadge(s)}</div>
@@ -4890,7 +4920,7 @@ function dashAlerts() {
     items.push({ rank: ti.rank, key: l.mm, html: `
     <div onclick="switchTab('tyres')" class="bg-stone-900/60 p-3 rounded-lg border ${ti.rank === 0 ? 'border-rose-500/40' : 'border-stone-700/60'} cursor-pointer">
       <div class="flex justify-between items-center gap-2">
-        <div class="min-w-0"><h4 class="font-semibold text-sm text-white truncate">Tyre ${esc(posLabel(t.position).toLowerCase())}: ${l.mm.toFixed(1)} mm tread</h4><p class="text-[11px] text-stone-400">${esc(vehName(t.vehicleId))} • ${esc(t.brand)} ${esc(t.model)}</p></div>
+        <div class="flex items-center gap-2.5 min-w-0">${carPic(t.vehicleId, 30)}<div class="min-w-0"><h4 class="font-semibold text-sm text-white truncate">Tyre ${esc(posLabel(t.position).toLowerCase())}: ${l.mm.toFixed(1)} mm tread</h4><p class="text-[11px] text-stone-400">${esc(vehName(t.vehicleId))} • ${esc(t.brand)} ${esc(t.model)}</p></div></div>
         <span class="px-2 py-0.5 text-[10px] font-bold rounded-md shrink-0 border ${ti.badge}">${esc(ti.label.toUpperCase())}</span>
       </div>
     </div>` });
@@ -4912,8 +4942,8 @@ function renderVehicles() {
     <div class="bg-stone-800 border border-stone-700/80 hover:border-stone-600 rounded-2xl p-5 shadow-xl space-y-4 flex flex-col justify-between">
       <div>
         <div class="flex justify-between items-start">
-          <div><h3 class="text-xl font-bold text-white">${esc(v.make)} ${esc(v.model)}</h3>
-            <span class="text-xs font-semibold px-2 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded mt-1 inline-block">${esc(v.year || 'N/A')}</span></div>
+          <div class="flex items-center gap-3 min-w-0">${carPic(v, 56)}<div class="min-w-0"><h3 class="text-xl font-bold text-white">${esc(v.make)} ${esc(v.model)}</h3>
+            <span class="text-xs font-semibold px-2 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded mt-1 inline-block">${esc(v.year || 'N/A')}</span></div></div>
           <div class="flex gap-1">
             <button onclick="openVehicleModal('${v.id}')" class="icon-btn text-stone-300 hover:text-white bg-stone-700/60" aria-label="Edit"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
             <button onclick="deleteVehicle('${v.id}')" class="icon-btn text-stone-300 hover:text-rose-400 bg-stone-700/60" aria-label="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
@@ -4937,6 +4967,49 @@ function renderVehicles() {
       </div>
     </div>`).join('') + archivedVehiclesHtml();
 }
+/* ---------- CAR PICTURE ---------- */
+let logoTry = 0;
+function vehPicMsg(t) { const e = $('veh-pic-msg'); if (e) e.textContent = t; }
+function setVehPic(url) {
+  $('veh-pic').value = url || '';
+  $('veh-pic-prev').innerHTML = carPic({ make: $('veh-make').value, pic: url || '' }, 64);
+  $('veh-pic-clear').style.display = url ? '' : 'none';
+}
+$('veh-make').addEventListener('input', () => { if (!$('veh-pic').value) setVehPic(''); });
+function thumbFromImage(img, mode) {
+  const S = 160, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  const k = mode === 'cover' ? Math.max(S / w, S / h) : Math.min((S * .8) / w, (S * .8) / h);
+  x.drawImage(img, (S - w * k) / 2, (S - h * k) / 2, w * k, h * k);
+  let out = c.toDataURL('image/png'); if (out.length > 40000) out = c.toDataURL('image/jpeg', .85);
+  return out;
+}
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image')); i.src = src; });
+function pickCarPhoto(inp) {
+  const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f);
+  loadImg(url).then(i => { setVehPic(thumbFromImage(i, 'cover')); vehPicMsg('Photo added. Save the car to keep it.'); })
+    .catch(() => vehPicMsg('That file could not be read as a picture.')).finally(() => URL.revokeObjectURL(url));
+}
+async function findCarLogo() {
+  const make = $('veh-make').value.trim();
+  if (!make) { vehPicMsg('Type the make first (e.g. Skoda), then try again.'); return; }
+  if (!navigator.onLine) { vehPicMsg('You are offline. Try again when you have a connection, or choose a photo.'); return; }
+  vehPicMsg('Looking for the ' + make + ' logo…');
+  try {
+    const q = encodeURIComponent(make + ' automobile manufacturer logo');
+    const r = await fetch('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' + q + '&gsrlimit=6&prop=pageimages&piprop=thumbnail&pithumbsize=320&format=json&origin=*');
+    const j = await r.json();
+    const pages = Object.values((j.query && j.query.pages) || {}).filter(p => p.thumbnail && p.thumbnail.source).sort((a, b) => a.index - b.index);
+    if (!pages.length) { vehPicMsg('No logo found for "' + make + '". Try choosing a photo instead.'); return; }
+    const pg = pages[logoTry % pages.length]; logoTry++;
+    const blob = await (await fetch(pg.thumbnail.source)).blob();
+    const u = URL.createObjectURL(blob);
+    try { setVehPic(thumbFromImage(await loadImg(u), 'contain')); } finally { URL.revokeObjectURL(u); }
+    vehPicMsg('Found: ' + pg.title + '. Not the right one? Tap Find logo online again for the next match, or choose a photo. Save the car to keep it.');
+  } catch (e) { vehPicMsg('Could not fetch a logo from here. Choose a photo from this device instead.'); }
+}
 function openVehicleModal(id = null) {
   $('form-vehicle').reset(); $('veh-id').value = '';
   $('modal-vehicle-title').textContent = id ? 'Edit Vehicle' : 'Add Vehicle';
@@ -4948,6 +5021,8 @@ function openVehicleModal(id = null) {
   $('veh-valuelog').textContent = v && (v.valueLog || []).length > 1 ? 'Earlier values: ' + v.valueLog.slice(0, -1).map(x => `${formatEur(x.value)} (${fmtDate(x.date)})`).join(', ') : '';
   document.querySelectorAll('#form-vehicle [data-spec]').forEach(el => { el.value = (v && v[el.dataset.spec]) || ''; });
   $('veh-unit').value = v && v.unit === 'mi' ? 'mi' : 'km';
+  logoTry = 0; setVehPic((v && v.pic) || '');
+  $('veh-pic-msg').textContent = 'Shown next to the car across the app. Saved on this device and in your Drive data, so it works offline.';
   openModal('modal-vehicle');
 }
 function saveVehicle(e) {
@@ -4956,6 +5031,7 @@ function saveVehicle(e) {
   const data = { id: id || uid('v'), make: $('veh-make').value.trim(), model: $('veh-model').value.trim(), year: parseInt($('veh-year').value) || '', reg: $('veh-reg').value.trim(), odometer: parseInt($('veh-odometer').value) || 0, vin: $('veh-vin').value.trim(), engine: $('veh-engine').value.trim(), colour: $('veh-colour').value.trim(), oilSpec: $('veh-oil').value.trim(), pressures: $('veh-pressures').value.trim(), torque: $('veh-torque').value.trim(), notes: $('veh-notes').value.trim(), photoFolder: urlOnly($('veh-photos').value) };
   document.querySelectorAll('#form-vehicle [data-spec]').forEach(el => { data[el.dataset.spec] = el.value.trim(); });
   data.unit = $('veh-unit').value === 'mi' ? 'mi' : 'km';
+  data.pic = $('veh-pic').value || '';
   const i = state.vehicles.findIndex(v => v.id === id), prev = i >= 0 ? state.vehicles[i] : null;
   const num = el => { const n = parseFloat($(el).value); return n >= 0 ? n : ''; };
   data.ownedSince = $('veh-owned').value || ''; data.boughtOdo = parseInt($('veh-boughtodo').value) || ''; data.loggingSince = $('veh-logsince').value || '';
@@ -4987,7 +5063,7 @@ function deleteVehicle(id) {
 }
 function openOdometerModal(vehId) {
   const v = state.vehicles.find(x => x.id === vehId); if (!v) return;
-  $('odo-veh-id').value = v.id; $('odo-veh-name').textContent = `${v.make} ${v.model} (${v.reg || 'No Reg'})`; $('odo-new-value').value = v.odometer;
+  $('odo-veh-id').value = v.id; $('odo-veh-name').innerHTML = carPic(v, 40) + `<span>${esc(v.make)} ${esc(v.model)} (${esc(v.reg || 'No Reg')})</span>`; $('odo-new-value').value = v.odometer;
   openModal('modal-odometer'); setTimeout(() => $('odo-new-value').select(), 50);
 }
 function saveQuickOdometer(e) {
@@ -5332,6 +5408,7 @@ function openWorkOrderModal(id = null, preVeh = null, tpl = null, mode = null) {
   ['wo-checklists-container', 'wo-parts-container', 'wo-dtc-parsed-container', 'wo-photos-preview'].forEach(i => $(i).innerHTML = '');
   woPhotos = []; resetTimer(); clReset($('wo-checklists-container')); $('wo-tpl-id').value = ''; woNeeds = [];
   $('wo-vehicle-id').innerHTML = vehOptionsLive(id ? (state.workorders.find(w => w.id === id) || {}).vehicleId : preVeh);
+  $('wo-veh-pic').innerHTML = carPic($('wo-vehicle-id').value, 34);
   $('wo-import-checklist-select').innerHTML = `<option value="">Select Checklist Template...</option>` + state.checklists.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join('');
   const wo = id && state.workorders.find(w => w.id === id);
   $('wo-delete-btn').classList.toggle('hidden', !wo);
@@ -5396,6 +5473,7 @@ function updateWoCost() {
   if ($('wo-status').value === 'Planning') renderWoShop();
 }
 function handleWoVehicleChange() {
+  $('wo-veh-pic').innerHTML = carPic($('wo-vehicle-id').value, 34);
   if (!$('wo-id').value) setKmInput('wo-odometer', state.vehicles.find(v => v.id === $('wo-vehicle-id').value)?.odometer || '');
   renderWoResetList([]);
   document.querySelectorAll('.wo-part-row').forEach(refreshPartBtn);
@@ -6906,10 +6984,10 @@ function renderWorkOrders() {
     return `
     <div class="bg-stone-800 border border-stone-700/80 hover:border-stone-600 rounded-2xl p-5 shadow-xl space-y-4">
       <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b border-stone-700/80 pb-3">
-        <div><div class="flex items-center gap-2 flex-wrap"><h3 class="text-lg font-bold text-white cursor-pointer hover:text-amber-400" onclick="viewWorkOrder('${wo.id}')">${esc(wo.jobTitle)}</h3>
+        <div class="flex items-center gap-3 min-w-0">${carPic(v.id ? v : wo.vehicleId, 44)}<div><div class="flex items-center gap-2 flex-wrap"><h3 class="text-lg font-bold text-white cursor-pointer hover:text-amber-400" onclick="viewWorkOrder('${wo.id}')">${esc(wo.jobTitle)}</h3>
           <span class="px-2 py-0.5 text-[10px] font-bold rounded-md ${wo.status === 'Completed' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'}">${wo.status}</span>
           <span class="px-2 py-0.5 text-[10px] font-bold rounded-md ${pro ? 'bg-violet-500/15 text-violet-300 border border-violet-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">${pro ? 'GARAGE' : 'DIY'}</span></div>
-          <p class="text-xs text-stone-400 mt-0.5">${esc(v.make)} ${esc(v.model)} (${esc(v.reg || 'No Reg')}) • ${fmtDateTime(wo.datetime)}</p></div>
+          <p class="text-xs text-stone-400 mt-0.5">${esc(v.make)} ${esc(v.model)} (${esc(v.reg || 'No Reg')}) • ${fmtDateTime(wo.datetime)}</p></div></div>
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto sm:justify-end">
           <button onclick="openWorkOrderModal('${wo.id}')" class="btn btn-secondary" style="padding:.65rem .75rem"><i data-lucide="edit-2" class="w-4 h-4"></i> Edit</button>
           <button onclick="viewWorkOrder('${wo.id}')" class="btn btn-primary" style="padding:.65rem .75rem"><i data-lucide="eye" class="w-4 h-4"></i> View / Print</button>
@@ -7645,10 +7723,10 @@ function printWithTitle(name) {
   window.addEventListener('afterprint', back); setTimeout(back, 120000);
   window.print();
 }
-const PRINT_DEFAULTS = { costs: false, notes: true, dtc: false, photos: true };
+const PRINT_DEFAULTS = { costs: false, notes: true, dtc: false, photos: true, pic: true };
 let printOpts = Object.assign({}, PRINT_DEFAULTS);
 try { printOpts = Object.assign(printOpts, JSON.parse(localStorage.getItem('drivelog.printopts') || '{}')); } catch (e) {}
-const PO_LIST = [['costs', 'Costs', 'Prices, totals and cost cards'], ['notes', 'Notes', 'Job notes'], ['dtc', 'Diagnostic codes', 'Fault codes from scans'], ['photos', 'Photos', 'Thumbnails and QR for photo links']];
+const PO_LIST = [['costs', 'Costs', 'Prices, totals and cost cards'], ['notes', 'Notes', 'Job notes'], ['dtc', 'Diagnostic codes', 'Fault codes from scans'], ['photos', 'Photos', 'Thumbnails and QR for photo links'], ['pic', 'Car picture', 'Logo or photo beside the car name']];
 const printOptsHtml = () => PO_LIST.map(([k, l, d]) => `<label class="flex items-start gap-2.5 bg-stone-900 border ${printOpts[k] ? 'border-amber-500/40' : 'border-stone-700'} rounded-lg px-3 py-2 cursor-pointer"><input type="checkbox" data-po="${k}" ${printOpts[k] ? 'checked' : ''} onchange="setPrintOpt('${k}',this.checked)" class="w-5 h-5 mt-0.5 accent-amber-600 shrink-0"><span><b class="block text-sm text-white">${l}</b><span class="text-[11px] text-stone-400">${d}</span></span></label>`).join('');
 function renderPrintOpts() { ['vm-opts', 'pf-opts'].forEach(id => { const el = $(id); if (el) el.innerHTML = printOptsHtml(); }); }
 function setPrintOpt(k, on) {
@@ -7692,7 +7770,7 @@ function woSheetHtml(wo, o, foot) {
   const qrs = links.map((u, k) => psQr(u, links.length > 1 ? `Scan for photos ${k + 1}` : 'Scan for more photos')).join('');
   const photos = o.photos && (imgs.length || qrs) ? sec('Photos', `<div class="ps-two"><div class="ps-thumbs">${imgs.map(p => `<img src="${p}" alt="">`).join('')}</div>${qrs ? `<div class="ps-qrs">${qrs}</div>` : ''}</div>`) : '';
   return `<div class="ps ps-page">
-    <div class="ps-head"><div><div class="ps-brand">${PS_LOGO}<span class="ps-nm"><b>Auto</b><span>GP</span></span> &middot; Work order</div><h2 class="ps-title">${esc(wo.jobTitle)}</h2><div class="ps-car">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}${v.reg ? ' &middot; ' + esc(v.reg) : ''}</div></div><div class="ps-ref">${esc(wo.id)}<br>${fmtDateTime(wo.datetime)}</div></div>
+    <div class="ps-head"><div><div class="ps-brand">${PS_LOGO}<span class="ps-nm"><b>Auto</b><span>GP</span></span> &middot; Work order</div><h2 class="ps-title">${esc(wo.jobTitle)}</h2><div class="ps-car">${o.pic !== false && v.id ? carPic(v, 34) : ''}<span>${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}${v.reg ? ' &middot; ' + esc(v.reg) : ''}</span></div></div><div class="ps-ref">${esc(wo.id)}<br>${fmtDateTime(wo.datetime)}</div></div>
     <div class="ps-facts"><div><small>Status</small><b>${esc(wo.status)}</b></div><div><small>Odometer</small><b>${wo.odometer ? fmtKm(wo.odometer, wo.vehicleId) : '—'}</b></div><div><small>Done by</small><b>${pro ? 'Garage' : 'DIY'}</b></div><div><small>VIN</small><b style="font-size:11px">${esc(v.vin || '—')}</b></div></div>
     <div class="ps-sum">${sum.join('')}</div>
     ${chk}${partsSec}${rems.length ? sec('Service reminders', rems.join('')) : ''}${dtc}${notes}${photos}
@@ -7715,7 +7793,7 @@ function psCover(v, jobs, o) {
   const rows = jobs.map((w, i) => `<tr><td style="white-space:nowrap">${fmtDate(w.datetime)}</td><td class="r" style="white-space:nowrap">${w.odometer ? fmtKm(w.odometer, v) : ''}</td><td><b>${esc(w.jobTitle)}</b></td><td>${isPro(w) ? 'Garage' : 'DIY'}</td><td class="r">${i + 1}</td></tr>`).join('');
   const tyreRows = fitted.map(x => { const l = latestTread(x), age = /^\d{4}$/.test(x.dot || '') ? tyreAgeYears(x) : null; return `<tr><td>${esc(posLabel(x.position))}</td><td>${esc([x.brand, x.model, x.size].filter(Boolean).join(' '))}</td><td>${x.dot ? esc(x.dot) + (age != null ? ` (${age.toFixed(1)} yrs)` : '') : '—'}</td><td class="r">${l ? l.mm.toFixed(1) + ' mm' : '—'}</td></tr>`; }).join('');
   return `<div class="ps ps-page">
-    <div class="ps-head"><div><div class="ps-brand">${PS_LOGO}<span class="ps-nm"><b>Auto</b><span>GP</span></span> &middot; Service history</div><h2 class="ps-title" style="font-size:28px">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}</h2><div class="ps-car" style="font-size:15px">${esc(v.reg || '')}</div></div><div class="ps-ref">Printed ${fmtDate(new Date())}</div></div>
+    <div class="ps-head"><div><div class="ps-brand">${PS_LOGO}<span class="ps-nm"><b>Auto</b><span>GP</span></span> &middot; Service history</div><h2 class="ps-title" style="font-size:28px">${esc(v.make)} ${esc(v.model)} ${esc(v.year || '')}</h2><div class="ps-car" style="font-size:15px">${o.pic !== false ? carPic(v, 48) : ''}<span>${esc(v.reg || '')}</span></div></div><div class="ps-ref">Printed ${fmtDate(new Date())}</div></div>
     <div class="ps-facts" style="margin-top:16px"><div><small>Odometer</small><b>${fmtKm(v.odometer, v)}</b></div><div><small>Records</small><b>${jobs.length} job${jobs.length === 1 ? '' : 's'}</b></div><div><small>DIY / garage</small><b>${t.diy} / ${t.pro}</b></div><div><small>VIN</small><b style="font-size:11px">${esc(v.vin || '—')}</b></div></div>
     <div class="ps-sec ps-two" style="margin-top:6px"><div style="flex:1;min-width:0"><div class="ps-h2">Contents</div><table><thead><tr><th>Date</th><th class="r">Odometer</th><th>Job</th><th>By</th><th class="r">Sheet</th></tr></thead><tbody>${rows}</tbody></table></div>${live ? `<div class="ps-qr" style="margin-top:20px">${(() => { try { return qrSvgString(live, 2); } catch (e) { return ''; } })()}Scan for the live digital service report</div>` : ''}</div>
     ${kf.length ? `<div class="ps-sec" style="margin-top:14px"><div class="ps-h2">Key facts</div><div class="ps-kf">${kf.map(k => `<div><small>${esc(k[0])}</small><b>${esc(k[1])}</b></div>`).join('')}</div></div>` : ''}
@@ -8048,8 +8126,8 @@ function woPlanStart(id) { openWorkOrderModal(id); woStartPlanned(); }
 function woPlanCardHtml(wo) {
   const v = state.vehicles.find(x => x.id === wo.vehicleId) || { make: 'Unknown', model: '', reg: '' }, st = woPlanStats(wo);
   return `<div class="bg-stone-800 border border-dashed border-sky-500/50 hover:border-sky-400 rounded-2xl p-5 shadow-xl space-y-3">
-    <div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><h3 class="text-lg font-bold text-white cursor-pointer hover:text-amber-400" onclick="openWorkOrderModal('${wo.id}')">${esc(wo.jobTitle)}</h3><span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/40 uppercase">Planning</span></div>
-      <p class="text-xs text-stone-400 mt-0.5">${esc(v.make)} ${esc(v.model)} (${esc(v.reg || 'No Reg')}) • ${wo.datetime ? 'Planned for ' + esc(fmtDate(wo.datetime)) : 'No date yet'}</p></div>
+    <div class="flex items-center gap-3 min-w-0">${carPic(wo.vehicleId, 44)}<div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><h3 class="text-lg font-bold text-white cursor-pointer hover:text-amber-400" onclick="openWorkOrderModal('${wo.id}')">${esc(wo.jobTitle)}</h3><span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/40 uppercase">Planning</span></div>
+      <p class="text-xs text-stone-400 mt-0.5">${esc(v.make)} ${esc(v.model)} (${esc(v.reg || 'No Reg')}) • ${wo.datetime ? 'Planned for ' + esc(fmtDate(wo.datetime)) : 'No date yet'}</p></div></div>
     <div class="flex flex-wrap items-center gap-2 text-[11px]">${st.buy ? tagHtml(`${st.buy} part${st.buy === 1 ? '' : 's'} to buy`, 'r') : ''}${st.ok ? tagHtml(st.buy ? `${st.ok} in stock` : (st.ok === 1 ? 'Part in stock' : 'All parts in stock'), 'g') : ''}<span class="text-stone-400">${st.steps ? st.steps + ' step' + (st.steps === 1 ? '' : 's') + ' • ' : ''}${st.est > 0 ? 'est. ' + formatEur(st.est) : ''}</span></div>
     <div class="grid grid-cols-2 sm:flex gap-2"><button onclick="openWorkOrderModal('${wo.id}')" class="btn btn-secondary" style="padding:.6rem .75rem"><i data-lucide="edit-2" class="w-4 h-4"></i> Open plan</button><button onclick="woPlanStart('${wo.id}')" class="btn btn-primary" style="padding:.6rem .75rem"><i data-lucide="play" class="w-4 h-4"></i> Start job</button></div></div>`;
 }
